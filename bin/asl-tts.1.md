@@ -1,6 +1,6 @@
-% asl-tts(1) ASL3 2024
+% asl-tts(1) ASL3 2026
 % Jason McCormick
-% August 2024
+% December 2026
 
 # NAME
 
@@ -8,73 +8,118 @@ asl-tts - ASL text to speech for Asterisk/app\_rpt
 
 # SYNOPSIS
 
-usage: `asl-tts -n NODE -t "TEXT" [ -v VOICE ] [ -f FILE ] [ -cp ]`
+`asl-tts -n NODE -t "TEXT" [ -v VOICE ] [ -s SPEAKER ] [ -l SPEED ] [ -cp ]`
+
+`asl-tts -f FILE -t "TEXT" [ -F FORMAT ] [ -v VOICE ] [ -s SPEAKER ] [ -l SPEED ]`
 
 # DESCRIPTION
 
-asl-tts uses the piper-tts text to speech engine to generate
-ulaw files from text so that Asterisk/apt\_rpt can speak any set of
-arbitrary text without needing to have a sound file installed for the
-word necessary.
+asl-tts uses the piper text to speech engine to turn text into sound
+that Asterisk/app\_rpt can play, so a node can say anything without a
+recorded sound file for every word. Piper runs on the node itself; no
+cloud service is used.
 
-By default, asl-tts will cause app\_rpt to immediately speak whatever
-text was specified. To create the text for other usage, such as cron
-jobs, use the "-f FILE" option to specify where the file should be
-created. Do not use an extension; the file will be automatically appended
-with the .ul postfix.
+By default, asl-tts makes app\_rpt speak the text at once on NODE. To make
+a sound file for later use, such as an ID or a cron job announcement, use
+"-f FILE". Do not give an extension; the format's extension (.ul by
+default) is added.
 
-Running the piper-tts system takes a few seconds to compile the voice into
-the sound file. Larger text blocks may take tens of seconds to compile.
+Making speech takes a second or two for short text, and longer for long
+text, mostly to load the voice.
 
-Note that temporary files are written to /tmp/asl-tts-${USER}/ and are not
-automatically cleaned up because it's impossible to know when
-Asterisk will actually need/speak the file contents. If this becomes
-a problem, put in a systemd timer unit or a cron job to delete old
-files in /tmp/asl-tts-${USER}. For example, calling `asl-tts` as root, the
-files will be in `/tmp/asl-tts-root`; called as asterisk, the files
-will be in `/tmp/asl-tts-asterisk`.
+Files for speaking are written to /tmp/asl-tts-${USER}/ (as root,
+/tmp/asl-tts-root; as asterisk, /tmp/asl-tts-asterisk). They are not
+deleted unless "-c" is given, because asl-tts cannot know when Asterisk
+has played them. Use a systemd timer or cron job to delete old files if
+this becomes a problem.
+
+Speaking requires permission to run "asterisk -rx", so run it as root or
+as the asterisk user. Making files with "-f" does not.
 
 # VOICES
 
-By default, the package provides on voice "Amy" from
-https://github.com/rhasspy/piper/blob/master/VOICES.md. It is possible
-to download other voices, for any language, and store the .onnx and
-.onxx.json file in /var/lib/piper-tts and then use them with the -v option.
-For example, to add the English en\_GB voice alan from the voices repository:
+The asl3-tts package includes one voice, en\_US-norman-medium, a US
+English male voice. asl-tts offers three choices:
 
-1. Download the .onnx and .onnx.json file to /var/lib/piper-tts
+* **male**: en\_US-norman-medium (the default)
+* **female**: en\_US-kristin-medium, a US English female voice, from the
+  asl3-tts-voice-kristin package ("apt install asl3-tts-voice-kristin")
+* **custom**: the voice, speaker and speed set in the config file
 
-2. Specify "-v en\_GB-alan-low.onnx" on the command line
-to asl-tts.
+```
+asl-tts -n 1999 -t "Good evening"            # male
+apt install asl3-tts-voice-kristin
+asl-tts -n 1999 -v female -t "Good evening"
+```
 
-Note, since all files are squashed down to 8K uLaw format, there is no value
-in the "medium" or "high" quality models. Always use the low quality model.
+The default choice and the custom voice's settings are in
+/etc/asl3-tts/asl3-tts.conf; "asl-tts-voice list" shows them.
+
+Hundreds more voices, in dozens of languages, are in the piper voice
+catalog and on https://piperhub.org/. Install them with asl-tts-voice(1)
+and use them by name:
+
+```
+asl-tts-voice list --remote --lang en
+asl-tts-voice install en_US-libritts_r-medium
+asl-tts -n 1999 -v en_US-libritts_r-medium -s 100 -t "Good evening"
+```
+
+Voices are kept in /var/lib/piper-tts.
+
+Voice quality: everything is converted to 8 kHz for the radio, so "low"
+voices (16 kHz) carry all the sound the node can send. "medium" voices
+are larger models that some listeners find more natural; they take about
+twice as long to speak. "x\_low" voices are the fastest on slow systems.
 
 # OPTIONS
 
-* **-n NODE**: The node to play on (required)
-* **-t "TEXT"**: The text to speak (required)
-* **-v VOICE**: The voice .onnx file relative to /var/lib/piper-tts (optional)
-* **-f FILE**: Write out the text to a file rather than play (optional)
-* **-c**: Sleep to the length of the file and then delete the
-     files. Note that this is undesirable for long files or cron jobs
-     and cleanup should be done separately. (optional)
-* **p**: Use `rpt playback` rather than `rpt localplay` for the speech (optional)
+* **-n NODE**: The node to play on (required unless -f is given)
+* **-t "TEXT"**: The text to speak
+* **-i FILE**: Read the text from FILE, or from standard input if FILE is "-"
+* **-v VOICE**: male, female, custom, or an installed voice name such as
+  en\_US-norman-medium (default from the config file: male). The older
+  form en\_US-norman-medium.onnx also works.
+* **-s SPEAKER**: Speaker id or name, for voices with more than one speaker
+  (see "asl-tts-voice info VOICE --speakers"); overrides the speaker of
+  male, female or custom
+* **-l SPEED**: Length scale: below 1.0 speaks faster, above 1.0 slower
+* **-f FILE**: Write the speech to FILE instead of playing it
+* **-F FORMAT**: Format for -f: ul (default), ulaw, gsm, wav, sln16, alaw
+* **-c**: Wait until the speech has played, then delete the file.
+  Not suited to long text or cron jobs; clean up separately instead.
+* **-p**: Use `rpt playback` (this node and all linked nodes) rather
+  than `rpt localplay` (this node only)
+
+# FILES
+
+/etc/asl3-tts/asl3-tts.conf
+: Default voice, speaker, speed and other settings
+
+/var/lib/piper-tts
+: Installed voices
 
 # EXAMPLE
 
-`asl-tts -n 1999 -t "Good morning"` will speak "Good morning" over
-the system.
+`asl-tts -n 1999 -t "Good morning"` speaks "Good morning" on node 1999.
 
-More complex message can be created with additional shell coding. As an
-example here's how the current public IP address of the system could be
-obtained and spoken:
+Longer messages can be built with shell commands. For example, to speak
+the system's public IP address:
 
 ```bash
 IPADDR=$(wget -q -O - checkip.dyndns.com | grep -Po "[\d\.]+")
-MSG="The time is ${IPADDR}"
-asl-tts -n 1999 -t ${MSG}
+asl-tts -n 1999 -t "The IP address is ${IPADDR}"
 ```
+
+To make a voice ID for rpt.conf's idrecording setting:
+
+```bash
+asl-tts -f /etc/asterisk/local/node-id -F ulaw -t "This is N, 0, C, A, L, L"
+```
+
+# SEE ALSO
+
+asl-tts-voice(1), asl-tts-soundpack(1), asl-tts-nodenames(1)
 
 # BUGS
 

@@ -1,5 +1,5 @@
 #!/bin/sh -e
-# prerm script for asl3-menu
+# prerm script for asl3-tts
 #
 # see: dh_installdeb(1)
 #
@@ -16,7 +16,8 @@
 
 
 do_unconfigure() {
-    exit 0
+    find /usr/lib/asl3-tts/python -name __pycache__ -type d -prune \
+        -exec rm -rf {} + 2>/dev/null || true
 }
 
 case "$1" in
@@ -25,6 +26,7 @@ case "$1" in
     ;;
 
     upgrade|deconfigure)
+	do_unconfigure
     ;;
 
     failed-upgrade)

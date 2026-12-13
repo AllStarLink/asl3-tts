@@ -1,0 +1,283 @@
+#!/usr/bin/python3 -s
+#
+# Copyright 2024-2026 AllStarLink Inc., Jason McCormick N8EI
+#
+# Distributed under the MIT License
+# https://opensource.org/license/mit
+#
+"""Make app_rpt nodename files: a node's callsign, spoken, for each node.
+
+When app_rpt announces a node (connected, disconnected, status), it plays
+<nodenames>/<node> if that file exists instead of saying "node" and the
+digits. This tool writes those files from the AllStarLink node database,
+rpt.conf, a file, or the command line.
+"""
+
+import argparse
+import json
+import os
+import re
+import sys
+import time
+
+sys.path[:0] = os.environ.get("ASL3TTS_PYTHONPATH", "/usr/lib/asl3-tts/python").split(":")
+
+from asl3tts import callsign  # noqa: E402
+from asl3tts.catalog import CatalogError, fetch_text  # noqa: E402
+from asl3tts.config import Config  # noqa: E402
+from asl3tts.engine import FORMATS, SYNTH_VERSION, TTSError, check_formats, describe_voice, \
+    resolve_voice, synth_from_config  # noqa: E402
+
+INDEX = ".asl3-tts-nodenames.json"
+NODE_RE = re.compile(r"^\d{1,7}$")
+DB_MAX_AGE = 24 * 3600
+
+
+def load_nodedb(cfg, source, refresh=False):
+    """Return {node: (callsign, description, location)} from the node database.
+
+    source is a URL or file of node|callsign|description|location lines.
+    Downloads are cached in cache_dir for a day.
+    """
+    if source.startswith(("http://", "https://")):
+        cache = os.path.join(cfg.get("voice", "cache_dir"), "nodedb.txt")
+        if not refresh and os.path.exists(cache) and time.time() - os.path.getmtime(cache) < DB_MAX_AGE:
+            with open(cache, encoding="utf-8", errors="replace") as f:
+                text = f.read()
+        else:
+            text = fetch_text(source)
+            try:
+                os.makedirs(os.path.dirname(cache), exist_ok=True)
+                with open(cache + ".tmp", "w", encoding="utf-8") as f:
+                    f.write(text)
+                os.replace(cache + ".tmp", cache)
+            except OSError:
+                pass
+    else:
+        with open(source, encoding="utf-8", errors="replace") as f:
+            text = f.read()
+    db = {}
+    for line in text.splitlines():
+        parts = line.strip().split("|")
+        if len(parts) >= 2 and NODE_RE.match(parts[0]):
+            parts += [""] * (4 - len(parts))
+            db[parts[0]] = tuple(p.strip() for p in parts[1:4])
+    if len(db) < 2 and source.startswith("http"):
+        raise CatalogError(f"node database from {source} is empty or invalid")
+    return db
+
+
+def local_nodes(rpt_conf):
+    """Node numbers defined as stanzas in rpt.conf."""
+    nodes = []
+    with open(rpt_conf, encoding="utf-8", errors="replace") as f:
+        for line in f:
+            m = re.match(r"^\s*\[(\d+)\]", line)
+            if m:
+                nodes.append(m.group(1))
+    return nodes
+
+
+def read_node_file(path):
+    """Lines of 'node|callsign[|description|location]' or 'node callsign'."""
+    out = {}
+    with open(path, encoding="utf-8") as f:
+        for lineno, line in enumerate(f, 1):
+            line = line.strip()
+            if not line or line[0] in ";#":
+                continue
+            parts = line.split("|") if "|" in line else line.split(None, 1)
+            if not NODE_RE.match(parts[0]):
+                raise TTSError(f"{path}:{lineno}: bad node number {parts[0]!r}")
+            parts += [""] * (4 - len(parts))
+            out[parts[0]] = tuple(p.strip() for p in parts[1:4])
+    return out
+
+
+def gather(cfg, args):
+    """Work out {node: (callsign, description, location)} to build."""
+    wanted = {}
+    need_db = []
+    if args.all:
+        need_db.append("*")
+    if args.local:
+        need_db += local_nodes(args.rpt_conf or cfg.get("nodenames", "rpt_conf"))
+    for spec in args.node:
+        node, _, text = spec.partition("=")
+        if not NODE_RE.match(node):
+            raise TTSError(f"bad node number: {node!r}")
+        if text:
+            wanted[node] = (text, "", "")
+        else:
+            need_db.append(node)
+    for path in args.file:
+        wanted.update(read_node_file(path))
+
+    if need_db:
+        db = load_nodedb(cfg, args.nodedb or cfg.get("nodenames", "nodedb_url"),
+                         refresh=args.refresh)
+        if "*" in need_db:
+            for node, rec in db.items():
+                wanted.setdefault(node, rec)
+        for node in need_db:
+            if node == "*":
+                continue
+            if node in db:
+                wanted.setdefault(node, db[node])
+            elif node not in wanted:
+                print(f"warning: node {node} is not in the node database; skipped",
+                      file=sys.stderr)
+    return wanted
+
+
+def main():
+    p = argparse.ArgumentParser(
+        prog="asl-tts-nodenames",
+        description="Make spoken callsign files for app_rpt node announcements.")
+    src = p.add_argument_group("which nodes")
+    src.add_argument("-n", "--node", action="append", default=[],
+                     help="NODE (callsign from the node database) or NODE=TEXT; may repeat")
+    src.add_argument("-f", "--file", action="append", default=[],
+                     help="file of 'node|callsign|description|location' lines")
+    src.add_argument("--local", action="store_true", help="the nodes defined in rpt.conf")
+    src.add_argument("--all", action="store_true",
+                     help="every node in the AllStarLink node database (tens of thousands)")
+    src.add_argument("--nodedb", help="node database URL or file "
+                                      "(default: https://allmondb.allstarlink.org/)")
+    src.add_argument("--rpt-conf", help="rpt.conf to read for --local")
+    src.add_argument("--refresh", action="store_true", help="download the node database again")
+
+    out = p.add_argument_group("what to say")
+    out.add_argument("-T", "--template",
+                     help="words to say; fields {callsign} {callsign_raw} {node} {node_raw} "
+                          "{description} {location} (default: '{callsign}')")
+    out.add_argument("--style", choices=callsign.STYLES,
+                     help="spell callsigns as letters (N 8 E I) or phonetics "
+                          "(November Eight Echo India)")
+    out.add_argument("-v", "--voice", help="male, female, custom, or an installed voice name "
+                                           "(default from config: male)")
+    out.add_argument("-s", "--speaker", help="speaker id or name for multi-speaker voices")
+    out.add_argument("-l", "--length-scale", type=float, help="speaking speed (1.0 = normal)")
+    out.add_argument("-F", "--formats", help="comma list of formats (default ulaw)")
+    out.add_argument("-o", "--output-dir", help="nodenames directory "
+                                                "(default /var/lib/asterisk/sounds/custom/nodenames)")
+
+    act = p.add_argument_group("actions")
+    act.add_argument("--force", action="store_true", help="rebuild files that are up to date")
+    act.add_argument("--prune", action="store_true",
+                     help="delete files this tool made for nodes not selected this time")
+    act.add_argument("--dry-run", action="store_true", help="show what would be said")
+    args = p.parse_args()
+
+    if not (args.node or args.file or args.local or args.all):
+        p.error("choose nodes with -n, -f, --local or --all")
+
+    cfg = Config()
+    try:
+        run(cfg, args)
+    except (TTSError, CatalogError, OSError, KeyError, ValueError) as e:
+        print(f"asl-tts-nodenames: {e}", file=sys.stderr)
+        sys.exit(1)
+    except KeyboardInterrupt:
+        print("\ninterrupted; run the same command again to resume", file=sys.stderr)
+        sys.exit(130)
+
+
+def run(cfg, args):
+    template = args.template or cfg.get("nodenames", "template")
+    style = args.style or cfg.get("nodenames", "style")
+    formats = args.formats.split(",") if args.formats else cfg.getlist("nodenames", "formats")
+    check_formats(formats)
+    out_dir = args.output_dir or cfg.get("nodenames", "output_dir")
+    rv = resolve_voice(cfg, args.voice, args.speaker, args.length_scale)
+    trim = cfg.getbool("nodenames", "trim")
+
+    wanted = gather(cfg, args)
+    texts = {}
+    for node, (call, desc, loc) in wanted.items():
+        text = callsign.render(template, node, call, desc, loc, style)
+        if text:
+            texts[node] = text
+
+    index_path = os.path.join(out_dir, INDEX)
+    index = {}
+    if os.path.exists(index_path):
+        with open(index_path, encoding="utf-8") as f:
+            index = json.load(f)
+    settings = {
+        "voice": rv["voice"],
+        "speaker": rv["speaker"] or "",
+        "length_scale": rv["length_scale"],
+        "volume": cfg.getfloat("voice", "volume"),
+        "effects": cfg.get("nodenames", "effects"),
+        "trim": trim,
+        "synth": SYNTH_VERSION,
+        "formats": formats,
+    }
+    built = dict(index.get("nodes", {})) if index.get("settings") == settings else {}
+
+    todo = [(n, t) for n, t in texts.items()
+            if args.force or built.get(n) != t
+            or not all(os.path.exists(os.path.join(out_dir, n) + FORMATS[f][0]) for f in formats)]
+    # Same words next to each other, so each distinct text is synthesized once
+    todo.sort(key=lambda nt: (nt[1], int(nt[0])))
+
+    prune = []
+    if args.prune:
+        prune = [n for n in index.get("nodes", {}) if n not in texts]
+
+    print(f"Voice:   {describe_voice(rv)}  ->  {out_dir}")
+    print(f"Nodes:   {len(texts)} selected, {len(todo)} to build"
+          + (f", {len(prune)} to prune" if args.prune else ""))
+    if args.dry_run:
+        for n, t in sorted(todo, key=lambda nt: int(nt[0])):
+            print(f"  {n}: {t}")
+        for n in prune:
+            print(f"  {n}: (remove)")
+        return
+
+    os.makedirs(out_dir, mode=0o755, exist_ok=True)
+    for n in prune:
+        for f in FORMATS.values():
+            path = os.path.join(out_dir, n) + f[0]
+            if os.path.exists(path):
+                os.unlink(path)
+        built.pop(n, None)
+
+    synth = None
+    errors = 0
+    last_text, last_pcm = None, None
+    start = time.time()
+    try:
+        for i, (node, text) in enumerate(todo, 1):
+            if synth is None:
+                synth = synth_from_config(cfg, rv, effects_key=("nodenames", "effects"))
+            if sys.stdout.isatty() or len(todo) <= 200 or i % 500 == 0 or i == len(todo):
+                print(f"[{i}/{len(todo)}] {node}: {text}", flush=True)
+            try:
+                if text != last_text:
+                    last_text, last_pcm = text, synth.pcm(text)
+                synth.write_pcm(last_pcm, os.path.join(out_dir, node), formats=formats, trim=trim)
+                built[node] = text
+            except TTSError as e:
+                errors += 1
+                print(f"  {node}: error: {e}", file=sys.stderr)
+    finally:
+        with open(index_path + ".tmp", "w", encoding="utf-8") as f:
+            json.dump({"settings": settings, "nodes": built,
+                       "updated": time.strftime("%Y-%m-%d %H:%M:%S")}, f, indent=0, sort_keys=True)
+        os.replace(index_path + ".tmp", index_path)
+
+    print(f"Built {len(todo) - errors} files in {time.time() - start:.0f}s"
+          + (f", {errors} failed" if errors else ""))
+    print(f"""
+app_rpt plays these when it would say "node <number>". Point each node at
+this directory in /etc/asterisk/rpt.conf, then reload app_rpt:
+
+    nodenames = {out_dir}""")
+    if errors:
+        sys.exit(1)
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,89 @@
+; asl3-tts app_rpt telemetry prompts (English).
+; Format: sound/name: words. See asl-tts-soundpack(1).
+;
+; Entries that are commented out are tones, not speech. They are not
+; built, so Asterisk plays the stock recording. To change the wording of
+; any prompt, put the changed lines in a file and pass it to
+; asl-tts-soundpack with --manifest.
+
+; Connections
+rpt/node: node
+rpt/connected: connected
+rpt/connected-to: connected to
+rpt/connecting: connecting
+rpt/connection_failed: connection failed
+rpt/remote_disc: disconnected
+rpt/remote_already: node already in this mode
+rpt/remote_notfound: no such remote
+rpt/remote_busy: remote busy
+; "yohr" is spelled that way so the voice says "your" clearly
+rpt/remote_go: yohr command
+rpt/alllinksdisconnected: all links disconnected
+rpt/alllinksrestored: all links restored
+rpt/monitor: monitor
+rpt/localmonitor: local monitor
+rpt/transceive: transceive
+rpt/repeat_only: repeat only
+rpt/node_enabled: allstarlink node enabled
+rpt/in-call: incoming call on
+rpt/login: please log in to node
+
+; Autopatch
+rpt/autopatch_on: autopatch on
+rpt/callproceeding: call proceeding
+rpt/callterminated: call terminated
+rpt/revpatch-intro: Please hold for a few moments and your call will be connected if there is someone there to answer
+rpt/revpatch-noanswer: We're sorry, but no one was available to answer your call at this time.
+
+; Status and IDs
+rpt/thetimeis: the time is
+rpt/goodmorning: good morning
+rpt/goodafternoon: good afternoon
+rpt/goodevening: good evening
+rpt/version: version
+rpt/timeout: timeout
+rpt/timeout-warning: timeout warning
+rpt/act-timeout-warning: Warning: inactivity timeout in
+rpt/unauthtx: Unauthorized transmit frequency
+rpt/sitenorm: site normal
+rpt/keyedfor: keyed for
+rpt/unkeyedfor: unkeyed for
+rpt/seconds: seconds
+; Placeholder ID, played until the sysop records their own ID
+rpt/id: E T C Asterisk I D dot G S M
+
+; Telemetry and remote base
+rpt/thetemperatureis: the temperature is
+rpt/thevoltageis: the voltage is
+rpt/thewindis: the wind is
+rpt/latitude: latitude
+rpt/longitude: longitude
+rpt/frequency: frequency
+rpt/invalid-freq: invalid frequency
+rpt/rxpl: receive P L
+rpt/txpl: transmit P L
+rpt/simplex: simplex
+rpt/plus: plus
+rpt/minus: minus
+rpt/hipwr: high power
+rpt/medpwr: medium power
+rpt/lopwr: low power
+rpt/up: up
+rpt/down: down
+rpt/fast: fast
+rpt/slow: slow
+rpt/quick: quick
+rpt/on: on
+rpt/off: off
+rpt/stop: stop
+rpt/macro_busy: macro busy
+rpt/macro_notfound: macro not found
+rpt/memory_notfound: memory not found
+; rpt/remote_cmd, rpt/remote_monitor, rpt/remote_tx: (short tones)
+; rpt/functioncomplete: (tone)
+
+; Other words app_rpt plays
+and: and
+degrees: degrees
+location: location
+point: point

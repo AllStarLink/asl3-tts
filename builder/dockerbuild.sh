@@ -52,7 +52,7 @@ esac
 
 if [ -z "$OPERATING_SYSTEMS" ]
 then
-  OPERATING_SYSTEMS="bookworm"
+  OPERATING_SYSTEMS="trixie"
 fi
 
 BRANCH=$(git rev-parse --abbrev-ref HEAD)
