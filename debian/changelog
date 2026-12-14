@@ -1,9 +1,11 @@
-asl3-tts (3.0-1) UNRELEASED; urgency=medium
+asl3-tts (3.0-1) stable; urgency=medium
 
   * Replace the bundled piper 1.2 binaries, onnxruntime and espeak-ng data
     with piper-tts 1.9.0 (OHF-Voice/piper1-gpl) and onnxruntime 1.32.0 from
     PyPI. Debian's python3-onnxruntime crashes on the Raspberry Pi 4
-  * Require Debian 13 (trixie) or newer
+  * Support Debian 12 (bookworm) and Debian 13 (trixie). The bundled
+    onnxruntime is the one made for the Python version of the release
+    the package is built on
   * Rewrite asl-tts in Python; add -s (speaker), -l (speed), -i (text file)
     and -F (format) options and /etc/asl3-tts/asl3-tts.conf
   * Add asl-tts-voice to list, install (catalog, piperhub.org, URL, file),

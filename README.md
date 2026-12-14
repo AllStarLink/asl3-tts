@@ -6,7 +6,7 @@ runs on the node itself, with no cloud service, and has free voices in
 dozens of languages; browse them on [piperhub.org](https://piperhub.org/)
 or in the [piper voice catalog](https://huggingface.co/rhasspy/piper-voices).
 
-Requires Debian 13 (trixie) or newer, on amd64 or arm64.
+Requires Debian 12 (bookworm) or Debian 13 (trixie), on amd64 or arm64.
 
 ## Tools
 

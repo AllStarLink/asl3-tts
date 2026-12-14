@@ -15,7 +15,7 @@ Architecture: @@ARCH@@
 Recommends: asl3
 Suggests: asl3-tts-voice-kristin, python3-onnx
 Depends: ${misc:Depends}, ${shlibs:Depends}, asl3-asterisk, sox,
- python3 (>= 3.13), python3 (<< 3.14), python3-numpy, python3-pathvalidate
+ ${asl:Python}, python3-numpy, python3-pathvalidate
 Description: ASL3 text to speech speaker
  Speaks text on AllStarLink nodes with the piper neural text to speech
  engine, which runs locally without cloud services. Also builds complete
