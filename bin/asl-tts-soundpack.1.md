@@ -79,7 +79,7 @@ The package's English manifests are in /usr/share/asl3-tts/manifests/en.
 
 * **full** (default): every spoken Asterisk core prompt (voicemail, IVR,
   conference), from Asterisk's core-sounds-en.txt, plus everything in
-  asl (about 630 prompts; about 5 minutes on a Raspberry Pi 4). Beeps
+  asl (about 620 prompts; about 9 minutes on a Raspberry Pi 4). Beeps
   and tones are not speech and keep their stock sounds.
 * **asl**: numbers, letters, phonetics, time and date words, and
   app\_rpt telemetry (about 230 prompts; about 2 minutes on a Pi 4)
