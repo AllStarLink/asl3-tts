@@ -1,6 +1,7 @@
 ; asl3-tts base English prompts: the words Asterisk's say functions
 ; (numbers, time, dates, spelling) build sentences from.
 ; Format: sound/name: words. See asl-tts-soundpack(1).
+; [[double brackets]] hold phonemes; core.txt explains how they are chosen.
 
 ; Numbers
 digits/0: zero
@@ -39,7 +40,7 @@ digits/oh: oh
 digits/minus: minus
 digits/pound: pound
 digits/star: star
-digits/at: at
+digits/at: [[, ˈat]]
 digits/dollars: dollars
 
 ; Ordinals
@@ -96,9 +97,9 @@ digits/mon-3: April
 digits/mon-4: May
 digits/mon-5: June
 digits/mon-6: July
-digits/mon-7: August
+digits/mon-7: [[, ˈɒːɡʊst]]
 digits/mon-8: September
-digits/mon-9: October
+digits/mon-9: [[ˈɒktˈəʊbə]]
 digits/mon-10: November
 digits/mon-11: December
 hours: hours
@@ -132,9 +133,9 @@ letters/v: V
 letters/w: W
 letters/x: X
 letters/y: Y
-letters/z: Z
-letters/zed: zed
-letters/at: at
+letters/z: [[, zˈiː]]
+letters/zed: [[, zˈɛd]]
+letters/at: [[, ˈat]]
 letters/dash: dash
 letters/dot: dot
 letters/slash: slash
@@ -145,10 +146,10 @@ letters/asterisk: asterisk
 letters/exclaimation-point: exclamation point
 
 ; Phonetic alphabet
-phonetic/a_p: Alpha
-phonetic/b_p: Bravo
+phonetic/a_p: [[, ˈalfʌ]]
+phonetic/b_p: [[bɹˈaːvəʊ]]
 phonetic/c_p: Charlie
-phonetic/d_p: Delta
+phonetic/d_p: [[, dˈɛltʌ]]
 phonetic/e_p: Echo
 phonetic/f_p: Foxtrot
 phonetic/g_p: Golf
@@ -157,13 +158,13 @@ phonetic/i_p: India
 phonetic/j_p: Juliett
 phonetic/k_p: Kilo
 phonetic/l_p: Lima
-phonetic/m_p: Mike
+phonetic/m_p: [[, mˈaɪːk]]
 phonetic/n_p: November
 phonetic/o_p: Oscar
-phonetic/p_p: Papa
-phonetic/q_p: Quebec
-phonetic/r_p: Romeo
-phonetic/s_p: Sierra
+phonetic/p_p: [[, pˈaːpʌ]]
+phonetic/q_p: [[, kwˌɛbˈɛk]]
+phonetic/r_p: [[ɹˈəʊmiːˌəʊ]]
+phonetic/s_p: [[, siːˈɛɹʌ]]
 phonetic/t_p: Tango
 phonetic/u_p: Uniform
 phonetic/v_p: Victor

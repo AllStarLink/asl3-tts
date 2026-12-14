@@ -10,8 +10,9 @@
 #
 # 'make install' installs every voice; set VOICES to install only some.
 # Each model is installed with an extra output that reports phoneme timing
-# (see lib/asl3tts/alignment.py), which needs python3-onnx. The voice's
-# sound is unchanged.
+# and with fixed noise in place of random noise, so it says the same text
+# the same way every time (see lib/asl3tts/alignment.py). This needs
+# python3-onnx.
 #
 
 VOICES = en_US-norman-medium en_US-kristin-medium

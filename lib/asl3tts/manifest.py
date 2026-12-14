@@ -12,15 +12,19 @@ per line, in the same format as Asterisk's core-sounds-<lang>.txt:
     digits/1: one
     rpt/thetimeis: The time is
 
-Lines starting with ';' or '#' are comments. Text in [brackets] or
-(parentheses) is a note, not speech, and is removed; an entry with no
-speech left (such as a beep, or Asterisk's "silence/1: (1 second of
-silence)") is skipped and Asterisk falls back to the stock file.
+Lines starting with ';' or '#' are comments. Text in [brackets],
+(parentheses) or <angle brackets> is a note, not speech, and is removed;
+an entry with no speech left (such as "<beep ascending>", or Asterisk's
+"silence/1: (1 second of silence)") is skipped and Asterisk falls back to
+the stock file.
+
+Text in [[double brackets]] is kept: piper reads it as espeak-ng (IPA)
+phonemes, for words a voice says badly when they are spelled normally.
 
 Sets are named lists of manifests, defined in the language's sets.conf:
 
     asl  = base.txt rpt.txt overrides.txt
-    full = @core base.txt rpt.txt overrides.txt
+    full = @core core.txt base.txt rpt.txt overrides.txt
 
 '@core' is the installed Asterisk core sound index. Later manifests
 override earlier ones, so overrides.txt fixes wording from the others.
@@ -38,7 +42,9 @@ class ManifestError(Exception):
 
 
 def clean_text(text):
-    text = re.sub(r"\[[^\]]*\]|\([^)]*\)", " ", text)
+    """Remove notes from text but keep [[phonemes]]."""
+    text = re.sub(r"(\[\[.*?\]\])|\[[^\]]*\]|\([^)]*\)|<[^>]*>",
+                  lambda m: m.group(1) or " ", text)
     return " ".join(text.split())
 
 

@@ -107,13 +107,13 @@ def cmd_install(cfg, args):
 
 
 def add_timing(name, model):
-    """Let the voice report phoneme timing, so short words sound right."""
+    """Prepare the voice: clear short words, and the same result every time."""
     try:
         from asl3tts import alignment
-        alignment.add_alignment_output(model)
+        alignment.prepare_voice(model)
     except ImportError:
         print(f"  note: install python3-onnx and run 'asl-tts-voice install --force {name}' "
-              "so this voice says single words clearly")
+              "so this voice says single words clearly and the same way every time")
     except alignment.AlignmentError as e:
         print(f"  note: {e}")
 

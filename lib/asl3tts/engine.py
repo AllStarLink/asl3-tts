@@ -39,12 +39,12 @@ TRIM_EFFECTS = [
 # own, they often stretch it to several seconds of noise. Short text is
 # therefore said at the end of a carrier sentence ("The next word is
 # one.") and cut out at the phoneme boundary, which needs a voice that
-# reports phoneme timing (see voices/add-alignment-output). Carriers are
+# reports phoneme timing (see alignment.py). Carriers are
 # per language family; voices in other languages say the text on its own.
 CARRIERS = {"en": "The next word is"}
 CARRIER_MAX_WORDS = 4
 # Bump when the way audio is made changes, so voice packs are rebuilt
-SYNTH_VERSION = 2
+SYNTH_VERSION = 3
 
 
 class TTSError(Exception):

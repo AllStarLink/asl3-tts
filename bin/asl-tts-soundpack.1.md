@@ -61,10 +61,18 @@ digits/1: one
 rpt/thetimeis: the time is
 ```
 
-Lines starting with ";" or "#" are comments. Text in [brackets] or
-(parentheses) is a note, not speech, and is removed; entries with no
-words left, such as Asterisk's silence files, are skipped so the stock
-file is played.
+Lines starting with ";" or "#" are comments. Text in [brackets],
+(parentheses) or \<angle brackets\> is a note, not speech, and is
+removed; entries with no words left, such as Asterisk's silence files and
+beeps, are skipped so the stock file is played.
+
+If a voice says a word badly, give its sounds as espeak-ng phonemes in
+double brackets. A leading comma adds a short pause before the word:
+
+```
+phonetic/r_p: [[ɹˈəʊmiːˌəʊ]]
+phonetic/d_p: [[, dˈɛltʌ]]
+```
 
 The package's English manifests are in /usr/share/asl3-tts/manifests/en.
 "asl-tts-soundpack sets" lists the named sets:

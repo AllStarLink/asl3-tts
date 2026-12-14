@@ -72,7 +72,10 @@ build itself needs no network. At install time each voice model gets an
 extra output that reports phoneme timing (`lib/asl3tts/alignment.py`,
 which needs `python3-onnx`). Piper voices garble a single word said on
 its own, so short text (up to four words) is said at the end of a
-carrier sentence, "The next word is ...", and cut out using that timing. The amd64 build also makes the
+carrier sentence, "The next word is ...", and cut out using that timing.
+The same step replaces the model's random noise with a fixed table, so a
+voice says the same text the same way every time and every node builds
+the same prompts. The amd64 build also makes the
 `asl3-tts-voice-kristin` package (architecture `all`).
 
 Asterisk prompt wording for voice packs is in

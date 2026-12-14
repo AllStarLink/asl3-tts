@@ -43,7 +43,7 @@ rpt/goodevening: good evening
 rpt/version: version
 rpt/timeout: timeout
 rpt/timeout-warning: timeout warning
-rpt/act-timeout-warning: Warning: inactivity timeout in
+rpt/act-timeout-warning: [[wˈɔːnɪŋ; ˌɪnaktˈɪvɪti tˈaɪmaʊt ˈɪn]]
 rpt/unauthtx: Unauthorized transmit frequency
 rpt/sitenorm: site normal
 rpt/keyedfor: keyed for
@@ -63,7 +63,7 @@ rpt/invalid-freq: invalid frequency
 rpt/rxpl: receive P L
 rpt/txpl: transmit P L
 rpt/simplex: simplex
-rpt/plus: plus
+rpt/plus: [[, plˈʌs]]
 rpt/minus: minus
 rpt/hipwr: high power
 rpt/medpwr: medium power

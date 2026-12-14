@@ -54,6 +54,10 @@ end of a sentence and cut out. Without python3-onnx the voice still
 works, but single words may come out stretched or garbled; install
 python3-onnx and reinstall the voice with **--force** to fix that.
 
+The same step replaces the voice's random noise with fixed noise, so it
+says the same text the same way every time. Without it, each run sounds
+slightly different.
+
 **info** shows a voice's language, quality, sample rate, default settings
 and number of speakers (VOICE may also be male, female or custom); **--speakers** lists every
 speaker's id and name
