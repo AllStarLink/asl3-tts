@@ -1,3 +1,40 @@
+asl3-tts (3.0-1) stable; urgency=medium
+
+  * Replace the bundled piper 1.2 binaries, onnxruntime and espeak-ng data
+    with piper-tts 1.9.0 (OHF-Voice/piper1-gpl) and onnxruntime 1.32.0 from
+    PyPI. Debian's python3-onnxruntime crashes on the Raspberry Pi 4
+  * Support Debian 12 (bookworm) and Debian 13 (trixie). The bundled
+    onnxruntime is the one made for the Python version of the release
+    the package is built on
+  * Rewrite asl-tts in Python; add -s (speaker), -l (speed), -i (text file)
+    and -F (format) options and /etc/asl3-tts/asl3-tts.conf
+  * Add asl-tts-voice to list, install (catalog, piperhub.org, URL, file),
+    inspect and remove voices
+  * Add asl-tts-soundpack to build Asterisk voice packs from a piper voice;
+    by default it builds every spoken Asterisk and app_rpt prompt
+  * Add asl-tts-nodenames to build app_rpt nodename callsign files
+  * /usr/bin/piper is no longer installed
+  * Replace the en_US-amy-low voice, whose license is unclear, with the
+    public domain en_US-norman-medium. It is downloaded and checksummed
+    at build time instead of kept in git
+  * Add male, female and custom voice choices (-v male|female|custom);
+    male (en_US-norman-medium) is the default; female uses
+    en_US-kristin-medium from the new asl3-tts-voice-kristin package. custom
+    uses custom_voice, speaker and length_scale from the config file
+  * Say short prompts (up to four words) at the end of a carrier sentence
+    and cut them out, because piper voices garble single words. The
+    packaged voices are built with a phoneme timing output for this
+    (needs python3-onnx to build); asl-tts-voice adds it to downloaded
+    voices when python3-onnx is installed
+  * Voices say the same text the same way every time: the models' random
+    noise is replaced with a fixed table when they are prepared
+  * Correct about 50 prompts after a listening review; sound manifests can
+    give exact sounds as [[phonemes]], and text in <angle brackets> is a note
+  * Only the amd64 build makes architecture-independent packages, so the
+    release workflow does not publish asl3-tts-voice-kristin twice
+
+ -- Jason McCormick <jason@mfamily.org>  Sat, 05 Dec 2026 15:30:00 -0500
+
 asl3-tts (2.0-1) stable; urgency=medium
 
   * Add -c option to cleanup files (#6)

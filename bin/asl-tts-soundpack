@@ -1,0 +1,255 @@
+#!/usr/bin/python3 -s
+#
+# Copyright 2024-2026 AllStarLink Inc., Jason McCormick N8EI
+#
+# Distributed under the MIT License
+# https://opensource.org/license/mit
+#
+"""Build an Asterisk sound language (a voice pack) from a piper voice."""
+
+import argparse
+import fnmatch
+import json
+import os
+import re
+import shutil
+import sys
+import time
+
+sys.path[:0] = os.environ.get("ASL3TTS_PYTHONPATH", "/usr/lib/asl3-tts/python").split(":")
+
+from asl3tts import manifest  # noqa: E402
+from asl3tts.config import SHARE_DIR, Config  # noqa: E402
+from asl3tts.engine import FORMATS, SYNTH_VERSION, TTSError, check_formats, describe_voice, \
+    resolve_voice, synth_from_config, voice_info  # noqa: E402
+
+MARKER = ".asl3-tts-soundpack.json"
+LANG_RE = re.compile(r"^[A-Za-z0-9]+(_[A-Za-z0-9]+)*$")
+
+
+def voice_language(info):
+    lang = info.get("language", {}).get("family")
+    if not lang:
+        lang = info.get("espeak", {}).get("voice", "en").split("-")[0]
+    return lang.lower()
+
+
+def default_lang_name(rv, info):
+    """en_male for a preset; otherwise from the voice name, plus any speaker."""
+    if rv["preset"]:
+        name = rv["preset"]
+    else:
+        parts = rv["voice"].split("-")
+        name = parts[1] if len(parts) >= 2 else rv["voice"]
+        if rv["speaker"] not in (None, ""):
+            name += str(rv["speaker"])
+    name = re.sub(r"[^a-z0-9]", "", name.lower()) or "piper"
+    return f"{voice_language(info)}_{name}"
+
+
+def read_marker(pack_dir):
+    path = os.path.join(pack_dir, MARKER)
+    if not os.path.exists(path):
+        return None
+    with open(path, encoding="utf-8") as f:
+        return json.load(f)
+
+
+def write_marker(pack_dir, data):
+    path = os.path.join(pack_dir, MARKER)
+    with open(path + ".tmp", "w", encoding="utf-8") as f:
+        json.dump(data, f, indent=1, sort_keys=True)
+    os.replace(path + ".tmp", path)
+
+
+def cmd_build(cfg, args):
+    rv = resolve_voice(cfg, args.voice, args.speaker, args.length_scale)
+    info = voice_info(rv["model"])
+    lang_name = args.lang or default_lang_name(rv, info)
+    if not LANG_RE.match(lang_name):
+        raise TTSError(f"bad language name {lang_name!r}: use letters, digits and '_'")
+    manifest_lang = args.manifest_lang or voice_language(info)
+    formats = args.formats.split(",") if args.formats else cfg.getlist("soundpack", "formats")
+    check_formats(formats)
+    trim = cfg.getbool("soundpack", "trim") if args.trim is None else args.trim
+
+    set_name = args.set if args.set is not None else cfg.get("soundpack", "set")
+    entries = manifest.load(SHARE_DIR, manifest_lang, set_name, args.manifest,
+                            core_index=cfg.get("soundpack", "core_index"))
+    if args.only:
+        entries = {k: v for k, v in entries.items()
+                   if any(fnmatch.fnmatch(k, pat) for pat in args.only)}
+
+    sounds_dir = args.sounds_dir or cfg.get("soundpack", "sounds_dir")
+    pack_dir = os.path.join(sounds_dir, lang_name)
+    marker = read_marker(pack_dir)
+    if os.path.isdir(pack_dir) and marker is None and os.listdir(pack_dir):
+        raise TTSError(f"{pack_dir} exists and was not made by asl-tts-soundpack; "
+                       "pick another --lang so stock sounds are not overwritten")
+
+    settings = {
+        "voice": rv["voice"],
+        "speaker": rv["speaker"] or "",
+        "length_scale": rv["length_scale"],
+        "noise_scale": cfg.getfloat("voice", "noise_scale"),
+        "noise_w_scale": cfg.getfloat("voice", "noise_w_scale"),
+        "volume": cfg.getfloat("voice", "volume"),
+        "effects": cfg.get("soundpack", "effects"),
+        "trim": trim,
+        "synth": SYNTH_VERSION,
+    }
+    old = marker or {}
+    same_settings = old.get("settings") == settings
+    built = dict(old.get("entries", {})) if same_settings else {}
+
+    todo = []
+    for name, text in entries.items():
+        files = [os.path.join(pack_dir, name) + FORMATS[f][0] for f in formats]
+        if (not args.force and built.get(name) == text
+                and all(os.path.exists(p) for p in files)):
+            continue
+        todo.append((name, text))
+
+    print(f"Voice:     {describe_voice(rv)}")
+    print(f"Language:  {lang_name}  ->  {pack_dir}")
+    print(f"Prompts:   {len(entries)} in set, {len(todo)} to build, formats {','.join(formats)}")
+    if args.dry_run:
+        for name, text in todo:
+            print(f"  {name}: {text}")
+        return
+    if not todo:
+        print("Nothing to do; the pack is up to date (use --force to rebuild).")
+        print_activation(lang_name)
+        return
+
+    synth = synth_from_config(cfg, rv, effects_key=("soundpack", "effects"))
+    os.makedirs(pack_dir, exist_ok=True)
+    data = {"settings": settings, "formats": formats, "entries": built,
+            "created": old.get("created") or time.strftime("%Y-%m-%d %H:%M:%S")}
+    errors = 0
+    start = time.time()
+    try:
+        for i, (name, text) in enumerate(todo, 1):
+            print(f"[{i}/{len(todo)}] {name}: {text}", flush=True)
+            try:
+                synth.write(text, os.path.join(pack_dir, name), formats=formats, trim=trim)
+                built[name] = text
+            except TTSError as e:
+                errors += 1
+                print(f"  error: {e}", file=sys.stderr)
+    finally:
+        data["entries"] = built
+        data["updated"] = time.strftime("%Y-%m-%d %H:%M:%S")
+        write_marker(pack_dir, data)
+    print(f"Built {len(todo) - errors} prompts in {time.time() - start:.0f}s"
+          + (f", {errors} failed" if errors else ""))
+    print_activation(lang_name)
+    if errors:
+        sys.exit(1)
+
+
+def print_activation(lang_name):
+    print(f"""
+To use this voice for node telemetry, set the default language in
+/etc/asterisk/asterisk.conf and restart Asterisk:
+
+    [options]
+    defaultlanguage = {lang_name}
+
+Prompts not in the pack fall back to the stock '{lang_name.split('_')[0]}' sounds.
+To use it only for some callers, set language={lang_name} on their channel instead.""")
+
+
+def cmd_list(cfg, args):
+    sounds_dir = args.sounds_dir or cfg.get("soundpack", "sounds_dir")
+    found = False
+    for name in sorted(os.listdir(sounds_dir)) if os.path.isdir(sounds_dir) else []:
+        m = read_marker(os.path.join(sounds_dir, name))
+        if m:
+            found = True
+            s = m.get("settings", {})
+            print(f"{name:20} voice={s.get('voice')} prompts={len(m.get('entries', {}))} "
+                  f"formats={','.join(m.get('formats', []))} updated={m.get('updated')}")
+    if not found:
+        print(f"No voice packs in {sounds_dir}")
+
+
+def cmd_remove(cfg, args):
+    sounds_dir = args.sounds_dir or cfg.get("soundpack", "sounds_dir")
+    for lang in args.lang:
+        pack_dir = os.path.join(sounds_dir, lang)
+        if not LANG_RE.match(lang) or read_marker(pack_dir) is None:
+            raise TTSError(f"{pack_dir} is not a voice pack made by asl-tts-soundpack")
+        shutil.rmtree(pack_dir)
+        print(f"removed {pack_dir}")
+
+
+def cmd_sets(cfg, args):
+    lang = args.manifest_lang
+    sets = manifest.read_sets(SHARE_DIR, lang)
+    if not sets:
+        print(f"No sound sets for language '{lang}'; use --manifest FILE with build")
+    for name, files in sets.items():
+        try:
+            n = len(manifest.load(SHARE_DIR, lang, name,
+                                  core_index=cfg.get("soundpack", "core_index")))
+            count = f"{n} prompts"
+        except manifest.ManifestError as e:
+            count = f"unavailable: {e}"
+        print(f"{name:8} {' '.join(files):40} {count}")
+
+
+def main():
+    p = argparse.ArgumentParser(prog="asl-tts-soundpack",
+                                description="Build Asterisk voice packs from piper voices.")
+    sub = p.add_subparsers(dest="cmd", required=True)
+
+    s = sub.add_parser("build", help="build or update a voice pack")
+    s.add_argument("-v", "--voice", help="male, female, custom, or an installed voice name "
+                                         "(default from config: male)")
+    s.add_argument("-L", "--lang",
+                   help="Asterisk language name for the pack (default: <lang>_<preset> "
+                        "or <lang>_<voicename>, e.g. en_male)")
+    s.add_argument("-S", "--set", help="sound set to build: asl, rpt, full or none "
+                                       "(default from config: full)")
+    s.add_argument("-m", "--manifest", action="append", default=[],
+                   help="extra manifest file (name: text lines); may repeat")
+    s.add_argument("--manifest-lang", help="manifest language (default: the voice's)")
+    s.add_argument("-s", "--speaker", help="speaker id or name for multi-speaker voices")
+    s.add_argument("-l", "--length-scale", type=float, help="speaking speed (1.0 = normal)")
+    s.add_argument("-F", "--formats", help="comma list of formats: ulaw,gsm,wav,sln16,alaw")
+    s.add_argument("-d", "--sounds-dir", help="Asterisk sounds directory")
+    s.add_argument("--only", action="append", help="build only names matching this glob")
+    s.add_argument("--trim", dest="trim", action="store_true", default=None,
+                   help="trim leading/trailing silence (default)")
+    s.add_argument("--no-trim", dest="trim", action="store_false")
+    s.add_argument("--force", action="store_true", help="rebuild every prompt")
+    s.add_argument("-n", "--dry-run", action="store_true", help="show what would be built")
+    s.set_defaults(func=cmd_build)
+
+    s = sub.add_parser("list", help="list voice packs")
+    s.add_argument("-d", "--sounds-dir")
+    s.set_defaults(func=cmd_list)
+
+    s = sub.add_parser("remove", help="remove voice packs")
+    s.add_argument("lang", nargs="+")
+    s.add_argument("-d", "--sounds-dir")
+    s.set_defaults(func=cmd_remove)
+
+    s = sub.add_parser("sets", help="list the sound sets for a language")
+    s.add_argument("manifest_lang", nargs="?", default="en")
+    s.set_defaults(func=cmd_sets)
+
+    args = p.parse_args()
+    try:
+        args.func(Config(), args)
+    except (TTSError, manifest.ManifestError, OSError) as e:
+        print(f"asl-tts-soundpack: {e}", file=sys.stderr)
+        sys.exit(1)
+    except KeyboardInterrupt:
+        print("\ninterrupted; run the same command again to resume", file=sys.stderr)
+        sys.exit(130)
+
+
+if __name__ == "__main__":
+    main()

@@ -1,5 +1,5 @@
 #!/bin/sh -e
-# postinst script for asl3-menu
+# postinst script for asl3-tts
 #
 # see: dh_installdeb(1)
 
@@ -16,7 +16,8 @@
 # the debian-policy package
 
 do_configure() {
-    exit 0
+    # Byte-compile the bundled Python so it is not written at run time
+    python3 -m compileall -q /usr/lib/asl3-tts/python >/dev/null 2>&1 || true
 }
 
 case "$1" in

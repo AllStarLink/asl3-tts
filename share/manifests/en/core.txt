@@ -1,0 +1,53 @@
+; asl3-tts fixes for Asterisk's own (core) prompts. Only the full set uses
+; this file; it comes right after @core, so every name here replaces the
+; wording in Asterisk's core-sounds-en.txt.
+;
+; Text in [[double brackets]] is espeak-ng phonemes. The packaged voices
+; learned espeak's British phoneme set from American speakers, so:
+;   - a final "uh" (Delta, Sierra) must be written with U+028C, because the
+;     usual schwa is said as "er"
+;   - the open "o" phoneme before a consonant may be said as "or"
+;   - a leading comma adds a pause, so the sentence the word is cut from
+;     does not run into it
+
+; Single words and short phrases
+added: [[, ˈatɪd]]
+cancelled: [[kˈansəld]]
+enabled: [[, ɛnˈeɪbəld]]
+with: [[wˈɪð]]
+you-entered: [[jˈuː ˈɛntɜːd]]
+vm-youhave: [[, jˈuː hˈavv]]
+uppercase: [[ˈʌpə kˈeɪs]]
+speed-dial: [[spˈiːd dˈaɪəl]]
+telephone-number: [[tˈɛləfˌəʊn nˈʌmbə]]
+dir-multi2: [[fˈɔː]]
+dir-pls-enter: Please enter the first
+conf-locked: [[ðɪs kˈɒnfɹəns, ɪz lˈɒkt]]
+letters/ascii126: [[, tˈɪlddʌ]]
+letters/ascii39: [[, tˈɪkk]]
+letters/ascii63: [[, kwˈɛstʃən mˈɑːk]]
+spy-dahdi: [[, dˈɒːdiː]]
+spy-h323: [[, ˈeɪtʃ θɹˈiː tˈuː θɹˈiː]]
+spy-iax2: [[, ˈaɪ ˈeɪ ˈɛks tˈuː]]
+spy-misdn: [[, ˌɛm ˌaɪ ˌɛs dˌiː ˈɛn]]
+spy-sip: [[, sˈɪpp]]
+
+; "record" the action, not the disc
+dictate/record: [[ɹɪkˈɔːd]]
+dictate/record_mode: [[ɹɪkˈɔːd mˈəʊd]]
+to-rerecord-it: [[tə ɹˌiːɹɪkˈɔːd ɪt]]
+vm-record-prepend: At the tone, please [[ɹɪkˈɔːd]] an introduction to the forwarded message. When done, press the pound sign.
+vm-review: Press 1 to accept this recording. Press 2 to listen to it. Press 3 to [[ɹˌiːɹɪkˈɔːd]] your message.
+vm-torerecord: Press 3 to [[ɹˌiːɹɪkˈɔːd]] your message.
+
+; Wording, spelling and pauses
+dictate/enter_filename: Enter a numeric dictation file name, followed by pound, or just pound, to exit.
+dictate/both_help: Press * to toggle [[pˈɒːz]], press pound to enter a new dictation file name.
+queue-periodic-announce: All of our representatives are currently busy. Please stay on the line and your call will be answered by the next available representative.
+screen-callee-options: You have these options: Dial 1 if you wish to immediately connect to the incoming call. Dial 2 if you wish to send this caller to voicemail. Dial 3 to send this caller to the [[tˈɔːɹtʃə]] menus. Dial 4 to send this caller to a polite "don't call" menu.
+unidentified-no-callback: Unidentified or withheld, and therefore cannot be called back.
+vm-mailboxfull: Sorry, but the user's mail box cannot accept more messages.
+vm-newuser: Welcome to Comedian Mail. First, I will guide you through a short set up process.
+; A lone "Mailbox?" stutters and does not sound like a question
+vm-login: Comedian Mail. What is your mailbox?
+vm-incorrect-mailbox: Login incorrect. What is your mailbox?

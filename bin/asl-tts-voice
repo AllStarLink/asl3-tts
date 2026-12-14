@@ -1,0 +1,197 @@
+#!/usr/bin/python3 -s
+#
+# Copyright 2024-2026 AllStarLink Inc., Jason McCormick N8EI
+#
+# Distributed under the MIT License
+# https://opensource.org/license/mit
+#
+"""Find, install, inspect and remove piper voices for asl3-tts."""
+
+import argparse
+import os
+import sys
+
+sys.path[:0] = os.environ.get("ASL3TTS_PYTHONPATH", "/usr/lib/asl3-tts/python").split(":")
+
+from asl3tts import catalog  # noqa: E402
+from asl3tts.config import Config  # noqa: E402
+from asl3tts.engine import PRESETS, Synth, TTSError, describe_voice, resolve_model, \
+    resolve_voice, voice_info  # noqa: E402
+
+
+def human(n):
+    for unit in ("B", "KB", "MB", "GB"):
+        if n < 1024 or unit == "GB":
+            return f"{n:.0f} {unit}" if unit == "B" else f"{n:.1f} {unit}"
+        n /= 1024
+
+
+def progress(done, total):
+    if not sys.stderr.isatty():
+        return
+    if total:
+        sys.stderr.write(f"\r  {human(done)} of {human(total)} ({done * 100 // total}%)  ")
+    else:
+        sys.stderr.write(f"\r  {human(done)}  ")
+    sys.stderr.flush()
+
+
+def cmd_list(cfg, args):
+    voice_dir = cfg.get("voice", "voice_dir")
+    if not args.remote:
+        default = cfg.get("voice", "default")
+        print("Voice choices (* = default, set in the config file):")
+        for choice in [*PRESETS, "custom"]:
+            mark = "*" if choice == default else " "
+            try:
+                desc = describe_voice(resolve_voice(cfg, choice))
+            except TTSError as e:
+                pkg = PRESETS.get(choice, {}).get("package")
+                desc = (f"{choice} ({PRESETS[choice]['voice']}, not installed: "
+                        f"apt install {pkg})" if pkg else f"{choice} (not available: {e})")
+            print(f"{mark} {desc}")
+        print()
+        print(f"Installed voices in {voice_dir}:")
+        voices = catalog.installed_voices(voice_dir)
+        if not voices:
+            print(f"No voices installed in {voice_dir}")
+        for name, path in voices:
+            info = voice_info(path)
+            mark = "*" if name == default else " "
+            lang = info.get("language", {}).get("code") or info.get("espeak", {}).get("voice", "?")
+            rate = info.get("audio", {}).get("sample_rate", "?")
+            spk = info.get("num_speakers", 1)
+            print(f"{mark} {name:40} {lang:8} {rate:>6} Hz  {spk:>3} speaker(s)")
+        return
+    cat = catalog.load_catalog(cfg, refresh=args.refresh)
+    for key in sorted(cat):
+        e = cat[key]
+        lang = e["language"]
+        if args.lang and not (lang["code"].lower().startswith(args.lang.lower())
+                              or lang["family"].lower() == args.lang.lower()):
+            continue
+        if args.quality and e["quality"] != args.quality:
+            continue
+        size = sum(m["size_bytes"] for f, m in e["files"].items() if f.endswith(".onnx"))
+        print(f"{key:40} {lang['name_english'] + ' (' + lang['country_english'] + ')':32} "
+              f"{e['quality']:7} {e['num_speakers']:>4} spk  {human(size):>9}")
+
+
+def cmd_install(cfg, args):
+    cat = None
+    for source in args.voice:
+        if not source.startswith(("http://", "https://")) and not os.path.exists(source):
+            cat = cat if cat is not None else catalog.load_catalog(cfg)
+        name, files, _ = catalog.plan_install(cfg, source, name=args.name, catalog=cat)
+        model = files[0][1]
+        if os.path.exists(model) and os.path.exists(model + ".json") and not args.force:
+            print(f"{name}: already installed (use --force to reinstall)")
+            continue
+        print(f"Installing {name}")
+        for src, dest, md5 in files:
+            print(f"  {src}")
+            catalog.fetch(src, dest, md5=md5, progress=progress)
+            if sys.stderr.isatty():
+                sys.stderr.write("\n")
+        add_timing(name, model)
+        if not args.no_test:
+            try:
+                Synth(model).pcm("Test.")
+            except Exception as e:
+                for _, dest, _ in files:
+                    if os.path.exists(dest):
+                        os.unlink(dest)
+                raise TTSError(f"{name} does not work with piper and was removed "
+                               f"(Piper+ voices need a different engine): {e}") from e
+        print(f"{name}: installed in {os.path.dirname(model)}")
+
+
+def add_timing(name, model):
+    """Prepare the voice: clear short words, and the same result every time."""
+    try:
+        from asl3tts import alignment
+        alignment.prepare_voice(model)
+    except ImportError:
+        print(f"  note: install python3-onnx and run 'asl-tts-voice install --force {name}' "
+              "so this voice says single words clearly and the same way every time")
+    except alignment.AlignmentError as e:
+        print(f"  note: {e}")
+
+
+def cmd_remove(cfg, args):
+    voice_dir = cfg.get("voice", "voice_dir")
+    for name in args.voice:
+        model = resolve_model(name, voice_dir)
+        for p in (model, model + ".json"):
+            os.unlink(p)
+        print(f"removed {os.path.basename(model)[:-5]}")
+
+
+def cmd_info(cfg, args):
+    rv = resolve_voice(cfg, args.voice)
+    model = rv["model"]
+    info = voice_info(model)
+    if rv["preset"]:
+        print(f"Choice:       {describe_voice(rv)}")
+    lang = info.get("language", {})
+    print(f"Voice:        {os.path.basename(model)[:-5]}")
+    print(f"Model:        {os.path.realpath(model)} ({human(os.path.getsize(model))})")
+    print(f"Language:     {lang.get('code', '?')} {lang.get('name_english', '')} "
+          f"{lang.get('country_english', '')}".rstrip())
+    print(f"Quality:      {info.get('audio', {}).get('quality', '?')}")
+    print(f"Sample rate:  {info.get('audio', {}).get('sample_rate', '?')} Hz")
+    print(f"espeak voice: {info.get('espeak', {}).get('voice', '?')}")
+    inf = info.get("inference", {})
+    print(f"Defaults:     length_scale={inf.get('length_scale')} "
+          f"noise_scale={inf.get('noise_scale')} noise_w={inf.get('noise_w')}")
+    speakers = info.get("speaker_id_map") or {}
+    print(f"Speakers:     {info.get('num_speakers', 1)}")
+    if speakers and args.speakers:
+        for spk, sid in sorted(speakers.items(), key=lambda kv: kv[1]):
+            print(f"  {sid:4}  {spk}")
+    elif speakers:
+        print("              (list them with --speakers)")
+
+
+def main():
+    p = argparse.ArgumentParser(prog="asl-tts-voice",
+                                description="Manage piper voices for asl3-tts.")
+    sub = p.add_subparsers(dest="cmd", required=True)
+
+    s = sub.add_parser("list", help="list installed voices, or the piper catalog with --remote")
+    s.add_argument("-r", "--remote", action="store_true", help="list the piper voice catalog")
+    s.add_argument("-l", "--lang", help="filter catalog by language, e.g. en or en_GB")
+    s.add_argument("-q", "--quality", choices=["x_low", "low", "medium", "high"])
+    s.add_argument("--refresh", action="store_true", help="download the catalog again")
+    s.set_defaults(func=cmd_list)
+
+    s = sub.add_parser("install", help="install voices by catalog key, URL or file")
+    s.add_argument("voice", nargs="+",
+                   help="catalog key (en_US-lessac-medium), piperhub.org model page URL, "
+                        ".onnx URL, or local .onnx file")
+    s.add_argument("--name", help="install under this voice name")
+    s.add_argument("-f", "--force", action="store_true", help="reinstall if present")
+    s.add_argument("--no-test", action="store_true", help="skip the test synthesis")
+    s.set_defaults(func=cmd_install)
+
+    s = sub.add_parser("remove", help="remove installed voices")
+    s.add_argument("voice", nargs="+")
+    s.set_defaults(func=cmd_remove)
+
+    s = sub.add_parser("info", help="show a voice's language, sample rate and speakers")
+    s.add_argument("voice", help="male, female, custom, or an installed voice name")
+    s.add_argument("-s", "--speakers", action="store_true", help="list all speakers")
+    s.set_defaults(func=cmd_info)
+
+    args = p.parse_args()
+    if getattr(args, "name", None) and len(getattr(args, "voice", [])) > 1:
+        p.error("--name works with one voice at a time")
+    try:
+        args.func(Config(), args)
+    except (catalog.CatalogError, TTSError, OSError) as e:
+        print(f"asl-tts-voice: {e}", file=sys.stderr)
+        sys.exit(1)
+
+
+if __name__ == "__main__":
+    main()

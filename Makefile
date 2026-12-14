@@ -3,7 +3,7 @@
 #
 SRCNAME = asl3-tts
 PKGNAME = $(SRCNAME)
-RELVER = 2.0
+RELVER = 3.0
 DEBVER = 1
 RELPLAT ?= deb$(shell lsb_release -rs 2> /dev/null)
 ARCH ?= $(shell uname -m)
@@ -16,7 +16,16 @@ ifeq ($(ARCH), aarch64)
 BARCH = arm64
 endif
 
-BUILDABLES = bin piper-tts.$(ARCH) espeak-ng-data voices
+# The release workflow builds each architecture separately. Only the amd64
+# build makes the architecture-independent packages (the Kristin voice), so
+# the same _all.deb is not published twice. Override with BUILDTYPE=-b.
+ifeq ($(BARCH), amd64)
+BUILDTYPE ?= -b
+else
+BUILDTYPE ?= -B
+endif
+
+BUILDABLES = bin lib share conf piper voices
 
 ifdef ${DESTDIR}
 DESTDIR=${DESTDIR}
@@ -28,15 +37,21 @@ default:
 install:
 	@echo "ARCH: $(ARCH)"
 	@echo "BARCH: $(BARCH)"
-	$(foreach dir, $(BUILDABLES), $(MAKE) -C $(dir) install;)
+	$(foreach dir, $(BUILDABLES), $(MAKE) -C $(dir) install || exit 1;)
 
-deb:	debclean debprep
+# Download the piper-tts wheel and the packaged voice (needs network); done before the source
+# tarball is made so the package build itself does not need network
+fetch:
+	$(MAKE) -C piper fetch
+	$(MAKE) -C voices fetch
+
+deb:	debclean fetch debprep
 	debchange --distribution stable --package $(PKGNAME) \
 		--newversion $(EPOCHVER)$(RELVER)-$(DEBVER).$(RELPLAT) \
 		"Autobuild of $(EPOCHVER)$(RELVER)-$(DEBVER) for $(RELPLAT)"
 	perl -pi -e 's/\@\@ARCH\@\@/$(BARCH)/g' debian/control
 	DEB_BUILD_OPTIONS="nostrip noautodbgsym" \
-		dpkg-buildpackage -b --no-sign --target-arch=$(BARCH) --target-type=$(ARCH)-linux-gnu
+		dpkg-buildpackage $(BUILDTYPE) --no-sign --target-arch=$(BARCH) --target-type=$(ARCH)-linux-gnu
 	git checkout debian/changelog debian/control || /bin/true
 
 debchange:

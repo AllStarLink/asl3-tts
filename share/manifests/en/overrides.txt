@@ -1,0 +1,5 @@
+; asl3-tts English wording fixes, applied after the other manifests.
+; Use this for words a piper voice says badly when given the plain text.
+
+; espeak drops the leading "o" of "o'clock"
+digits/oclock: oh clock

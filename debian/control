@@ -2,15 +2,30 @@ Source: asl3-tts
 Section: hamradio
 Priority: optional
 Maintainer: Jason McCormick <jason@mfamily.org>
-Build-Depends: debhelper-compat (= 13), debmake
+Build-Depends: debhelper-compat (= 13), debmake, pandoc, python3, python3-pip, python3-onnx, wget,
+ ca-certificates
 Standards-Version: 4.5.1
-Homepage: https://github.com/AllStarLink/asl3-menu
-Vcs-Browser: https://github.com/AllStarLink/asl3-menu
-Vcs-Git: https://github.com/AllStarLink/asl3-menu.git
+Homepage: https://github.com/AllStarLink/asl3-tts
+Vcs-Browser: https://github.com/AllStarLink/asl3-tts
+Vcs-Git: https://github.com/AllStarLink/asl3-tts.git
 Rules-Requires-Root: binary-targets
 
 Package: asl3-tts
 Architecture: @@ARCH@@
 Recommends: asl3
-Depends: ${misc:Depends}, asl3-asterisk, sox
+Suggests: asl3-tts-voice-kristin, python3-onnx
+Depends: ${misc:Depends}, ${shlibs:Depends}, asl3-asterisk, sox,
+ ${asl:Python}, python3-numpy, python3-pathvalidate
 Description: ASL3 text to speech speaker
+ Speaks text on AllStarLink nodes with the piper neural text to speech
+ engine, which runs locally without cloud services. Also builds complete
+ Asterisk voice packs and app_rpt nodename (callsign) files from any
+ piper voice.
+
+Package: asl3-tts-voice-kristin
+Architecture: all
+Depends: ${misc:Depends}
+Enhances: asl3-tts
+Description: ASL3 text to speech female voice (Kristin)
+ The public domain piper voice en_US-kristin-medium, a US English female
+ voice, used by asl3-tts as its "female" voice (asl-tts -v female).
