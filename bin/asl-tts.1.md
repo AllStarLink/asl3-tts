@@ -27,14 +27,18 @@ default) is added.
 Making speech takes a second or two for short text, and longer for long
 text, mostly to load the voice.
 
-Files for speaking are written to /tmp/asl-tts-${USER}/ (as root,
-/tmp/asl-tts-root; as asterisk, /tmp/asl-tts-asterisk). They are not
+Files for speaking are written to /tmp/asl-tts-${USER}/ (as asterisk,
+/tmp/asl-tts-asterisk; as root, /tmp/asl-tts-root). They are not
 deleted unless "-c" is given, because asl-tts cannot know when Asterisk
 has played them. Use a systemd timer or cron job to delete old files if
 this becomes a problem.
 
-Speaking requires permission to run "asterisk -rx", so run it as root or
-as the asterisk user. Making files with "-f" does not.
+Speaking requires permission to run "asterisk -rx", so run it as the
+asterisk user (preferred) or as root. Making files with "-f" does not.
+
+```
+sudo -u asterisk asl-tts -n 1999 -t "Good morning"
+```
 
 # VOICES
 

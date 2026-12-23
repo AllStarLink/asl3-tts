@@ -28,9 +28,13 @@ and the node's telemetry speaks in the new voice.
 The pack is written to /usr/share/asterisk/sounds/LANG. LANG defaults to
 the voice's language and choice, e.g. en\_male or en\_female; for any
 other voice it is the language and voice name, e.g. en\_norman for
-en\_US-norman-medium, with the speaker added if one is given. Asterisk
-looks for a sound in en\_male first, then in en, so prompts that are not
-in the pack are still played, in the stock voice.
+en\_US-norman-medium, with the speaker added if one is given.
+
+The name is only a label; "male" has no special meaning to Asterisk. When
+a sound is not found in the channel's language, Asterisk removes the part
+after the last "\_" and tries again, so with en\_male it looks in en\_male
+and then en. Prompts not in the pack are therefore played in the stock
+voice.
 
 To use the pack for all telemetry, set it in /etc/asterisk/asterisk.conf
 and restart Asterisk:
