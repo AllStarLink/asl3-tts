@@ -16,10 +16,10 @@ ifeq ($(ARCH), aarch64)
 BARCH = arm64
 endif
 
-# Each architecture is built separately. Only the amd64
+# The release workflow builds each architecture separately. Only the amd64
 # build makes the architecture-independent packages (the voices), so
 # the same _all.deb files are not published twice. asl3-tts needs one of
-# them, so never publish arm64 without them. Override with BUILDTYPE=-b.
+# them, so publish amd64 before arm64 for each Debian release. Override with BUILDTYPE=-b.
 ifeq ($(BARCH), amd64)
 BUILDTYPE ?= -b
 else
