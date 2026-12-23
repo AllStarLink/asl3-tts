@@ -63,9 +63,9 @@ and number of speakers (VOICE may also be male, female or custom); **--speakers*
 speaker's id and name
 for use with the -s option of the other tools.
 
-**remove** deletes installed voices. Do not remove en\_US-norman-medium or
-en\_US-kristin-medium; they belong to the asl3-tts and
-asl3-tts-voice-kristin packages (remove the latter with apt).
+**remove** deletes voices installed with **install**. Voices that belong to
+a Debian package, such as en\_US-norman-medium and en\_US-kristin-medium,
+cannot be removed or replaced with asl-tts-voice; use apt.
 
 # FILES
 

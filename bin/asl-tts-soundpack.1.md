@@ -12,6 +12,8 @@ asl-tts-soundpack - build an Asterisk voice pack from a piper voice
 
 `asl-tts-soundpack list`
 
+`asl-tts-soundpack default [ LANG ]`
+
 `asl-tts-soundpack remove LANG...`
 
 `asl-tts-soundpack sets [ LANG ]`
@@ -36,13 +38,20 @@ after the last "\_" and tries again, so with en\_male it looks in en\_male
 and then en. Prompts not in the pack are therefore played in the stock
 voice.
 
-To use the pack for all telemetry, set it in /etc/asterisk/asterisk.conf
-and restart Asterisk:
+To use the pack for all telemetry, make it Asterisk's default language and
+restart Asterisk, which drops any connections:
 
 ```
-[options]
-defaultlanguage = en_male
+asl-tts-soundpack default en_male
+systemctl restart asterisk
 ```
+
+**default** sets defaultlanguage in the [options] section of
+/etc/asterisk/asterisk.conf. It changes only that line and saves the old
+file as asterisk.conf.asl3-tts.bak. It does not restart Asterisk. Without
+LANG, it shows the language set in the file and the one the running
+Asterisk uses. "asl-tts-soundpack default en" goes back to the stock
+sounds.
 
 To use it only for some callers, set language=en\_male on their channel
 (for example in iax.conf) instead.
@@ -53,7 +62,8 @@ editing a manifest rebuilds only what changed. Use **--force** to rebuild
 everything.
 
 asl-tts-soundpack never writes into a directory it did not create, so the
-stock "en" sounds cannot be overwritten.
+stock "en" sounds cannot be overwritten. **remove** deletes only packs it
+made, and not the one set as Asterisk's default language.
 
 # SOUND SETS AND MANIFESTS
 
@@ -122,6 +132,9 @@ packaged manifests, give **-S none -m FILE** with your translations.
 
 /usr/share/asl3-tts/manifests/
 : Packaged manifests and sets.conf for each language
+
+/etc/asterisk/asterisk.conf
+: Read and changed by **default**
 
 LANG/.asl3-tts-soundpack.json
 : Record of how the pack was built

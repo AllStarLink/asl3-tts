@@ -26,6 +26,8 @@ import time
 import urllib.parse
 import urllib.request
 
+# Voices from Debian packages are here, linked from voice_dir
+PACKAGE_VOICE_DIR = os.environ.get("ASL3TTS_PACKAGE_VOICES", "/usr/lib/piper-tts/voices")
 USER_AGENT = "asl3-tts (+https://github.com/AllStarLink/asl3-tts)"
 CATALOG_MAX_AGE = 24 * 3600
 
@@ -145,6 +147,12 @@ def check_name(name):
     if not VOICE_NAME_RE.match(name):
         raise CatalogError(f"bad voice name: {name!r} (use letters, digits, '_', '-', '.')")
     return name
+
+
+def is_packaged(model):
+    """True if a voice in voice_dir belongs to a Debian package."""
+    root = os.path.realpath(PACKAGE_VOICE_DIR)
+    return os.path.dirname(os.path.realpath(model)) == root
 
 
 def plan_install(cfg, source, name=None, catalog=None):

@@ -87,6 +87,9 @@ def cmd_install(cfg, args):
         if os.path.exists(model) and os.path.exists(model + ".json") and not args.force:
             print(f"{name}: already installed (use --force to reinstall)")
             continue
+        if catalog.is_packaged(model):
+            raise TTSError(f"{name} belongs to {owner(name)} and cannot be replaced; "
+                           "use --name to install a copy under another name")
         print(f"Installing {name}")
         for src, dest, md5 in files:
             print(f"  {src}")
@@ -118,10 +121,27 @@ def add_timing(name, model):
         print(f"  note: {e}")
 
 
+def package_of(name):
+    """The Debian package of a packaged voice, or None if it is not known."""
+    return next((p["package"] for p in PRESETS.values() if p["voice"] == name), None)
+
+
+def owner(name):
+    pkg = package_of(name)
+    return f"the {pkg} package" if pkg else "a Debian package"
+
+
 def cmd_remove(cfg, args):
     voice_dir = cfg.get("voice", "voice_dir")
-    for name in args.voice:
-        model = resolve_model(name, voice_dir)
+    # Check every name first, so an error leaves everything in place
+    models = dict.fromkeys(resolve_model(name, voice_dir) for name in args.voice)
+    for model in models:
+        if catalog.is_packaged(model):
+            name = os.path.basename(model)[:-5]
+            pkg = package_of(name)
+            how = f"; remove it with: apt remove {pkg}" if pkg and pkg != "asl3-tts" else ""
+            raise TTSError(f"{name} belongs to {owner(name)}{how}")
+    for model in models:
         for p in (model, model + ".json"):
             os.unlink(p)
         print(f"removed {os.path.basename(model)[:-5]}")

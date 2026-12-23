@@ -18,7 +18,7 @@ import time
 
 sys.path[:0] = os.environ.get("ASL3TTS_PYTHONPATH", "/usr/lib/asl3-tts/python").split(":")
 
-from asl3tts import manifest  # noqa: E402
+from asl3tts import asteriskconf, manifest  # noqa: E402
 from asl3tts.config import SHARE_DIR, Config  # noqa: E402
 from asl3tts.engine import FORMATS, SYNTH_VERSION, TTSError, check_formats, describe_voice, \
     resolve_voice, synth_from_config, voice_info  # noqa: E402
@@ -150,11 +150,11 @@ def cmd_build(cfg, args):
 
 def print_activation(lang_name):
     print(f"""
-To use this voice for node telemetry, set the default language in
-/etc/asterisk/asterisk.conf and restart Asterisk:
+To use this voice for node telemetry, make it Asterisk's default
+language and restart Asterisk:
 
-    [options]
-    defaultlanguage = {lang_name}
+    asl-tts-soundpack default {lang_name}
+    systemctl restart asterisk
 
 Prompts not in the pack fall back to the stock '{lang_name.split('_')[0]}' sounds.
 To use it only for some callers, set language={lang_name} on their channel instead.""")
@@ -174,12 +174,50 @@ def cmd_list(cfg, args):
         print(f"No voice packs in {sounds_dir}")
 
 
+def configured_language(cfg):
+    """defaultlanguage in asterisk.conf; None if not set or there is no file."""
+    try:
+        return asteriskconf.get_default_language(cfg.get("soundpack", "asterisk_conf"))
+    except FileNotFoundError:
+        return None
+
+
+def cmd_default(cfg, args):
+    conf = cfg.get("soundpack", "asterisk_conf")
+    if args.lang is None:
+        running = asteriskconf.running_default_language()
+        print(f"{conf}: {configured_language(cfg) or 'not set (Asterisk uses en)'}")
+        print(f"Running Asterisk: {running or 'unknown (not running, or no permission to ask it)'}")
+        return
+    sounds_dir = args.sounds_dir or cfg.get("soundpack", "sounds_dir")
+    if not LANG_RE.match(args.lang):
+        raise TTSError(f"bad language name {args.lang!r}: use letters, digits and '_'")
+    if not os.path.isdir(os.path.join(sounds_dir, args.lang)):
+        raise TTSError(f"no sounds for {args.lang} in {sounds_dir}; "
+                       "see: asl-tts-soundpack list")
+    if configured_language(cfg) == args.lang:
+        print(f"defaultlanguage is already {args.lang} in {conf}")
+    else:
+        backup = asteriskconf.set_default_language(conf, args.lang)
+        print(f"Set defaultlanguage = {args.lang} in {conf} (old file saved as {backup})")
+    if asteriskconf.running_default_language() != args.lang:
+        print("Restart Asterisk to use it (this drops any connections):\n\n"
+              "    systemctl restart asterisk")
+
+
 def cmd_remove(cfg, args):
     sounds_dir = args.sounds_dir or cfg.get("soundpack", "sounds_dir")
+    default = configured_language(cfg)
+    # Check every name first, so an error leaves everything in place
     for lang in args.lang:
         pack_dir = os.path.join(sounds_dir, lang)
         if not LANG_RE.match(lang) or read_marker(pack_dir) is None:
             raise TTSError(f"{pack_dir} is not a voice pack made by asl-tts-soundpack")
+        if lang == default:
+            raise TTSError(f"{lang} is Asterisk's default language; change that first, "
+                           f"for example with: asl-tts-soundpack default {lang.split('_')[0]}")
+    for lang in dict.fromkeys(args.lang):
+        pack_dir = os.path.join(sounds_dir, lang)
         shutil.rmtree(pack_dir)
         print(f"removed {pack_dir}")
 
@@ -230,6 +268,12 @@ def main():
     s = sub.add_parser("list", help="list voice packs")
     s.add_argument("-d", "--sounds-dir")
     s.set_defaults(func=cmd_list)
+
+    s = sub.add_parser("default", help="show or set Asterisk's default language")
+    s.add_argument("lang", nargs="?", help="language to set, e.g. en_male, or en for the "
+                                           "stock sounds; leave out to show the current one")
+    s.add_argument("-d", "--sounds-dir")
+    s.set_defaults(func=cmd_default)
 
     s = sub.add_parser("remove", help="remove voice packs")
     s.add_argument("lang", nargs="+")

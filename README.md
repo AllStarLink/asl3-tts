@@ -46,7 +46,8 @@ asl-tts -n 1999 -v female -t "Good morning"
 
 # Make the node's telemetry speak in the male voice
 asl-tts-soundpack build -v male
-#   then set defaultlanguage = en_male in /etc/asterisk/asterisk.conf [options]
+asl-tts-soundpack default en_male
+systemctl restart asterisk
 
 # Find and install another voice
 asl-tts-voice list --remote --lang en

@@ -38,6 +38,7 @@ DEFAULTS = {
     },
     "soundpack": {
         "sounds_dir": "/usr/share/asterisk/sounds",
+        "asterisk_conf": "/etc/asterisk/asterisk.conf",
         "core_index": "/usr/share/asterisk/sounds/en/core-sounds-en.txt",
         "formats": "ulaw",
         "set": "full",
