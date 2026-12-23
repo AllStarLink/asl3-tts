@@ -199,7 +199,7 @@ def main():
     s.set_defaults(func=cmd_remove)
 
     s = sub.add_parser("info", help="show a voice's language, sample rate and speakers")
-    s.add_argument("voice", help="male, female, custom, or an installed voice name")
+    s.add_argument("voice", help="female, male, custom, or an installed voice name")
     s.add_argument("-s", "--speakers", action="store_true", help="list all speakers")
     s.set_defaults(func=cmd_info)
 

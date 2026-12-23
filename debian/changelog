@@ -1,3 +1,21 @@
+asl3-tts (3.0-5) stable; urgency=medium
+
+  * Make the female voice, en_US-kristin-medium, the default. asl3-tts now
+    installs asl3-tts-voice-kristin, and the tools use male by default only
+    if the female voice is not installed
+  * Drop the male voice en_US-norman-medium, which often garbled short
+    sentences. asl3-tts-voice-norman is now an empty package that installs
+    asl3-tts-voice-kristin on upgrade and can then be removed
+  * The male voice is now en_US-john-medium, in the new optional package
+    asl3-tts-voice-john. Install it to keep using "-v male" or
+    "default = male"
+  * Voice packs already made with Norman keep his recordings until they are
+    rebuilt or another pack is set as the default
+  * Say each short sentence of a longer text in the carrier sentence, not
+    only text that is one short sentence
+
+ -- Jason McCormick <jason@mfamily.org>  Wed, 23 Dec 2026 11:00:00 -0500
+
 asl3-tts (3.0-4) stable; urgency=medium
 
   * Move the male voice to its own package, asl3-tts-voice-norman.

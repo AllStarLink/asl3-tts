@@ -41,13 +41,13 @@ Comment: onnxruntime inference library from https://github.com/microsoft/onnxrun
 Copyright: Microsoft Corporation
 License: MIT
 
-Files: voices/en_US-norman-medium.*
-Comment: Piper voice model en_US-norman-medium (package
- asl3-tts-voice-norman), downloaded at build time from
+Files: voices/en_US-john-medium.*
+Comment: Piper voice model en_US-john-medium (package
+ asl3-tts-voice-john), downloaded at build time from
  https://huggingface.co/rhasspy/piper-voices (pinned revision in
- voices/Makefile). Trained from scratch by Bryce Beattie on about 15.5
- hours of public domain LibriVox (https://librivox.org) recordings; it is
- not fine-tuned from another voice. See https://brycebeattie.com/files/tts/
+ voices/Makefile). Trained by Bryce Beattie on about 12.5 hours of public
+ domain LibriVox (https://librivox.org) recordings, fine-tuned from his
+ en_US-kristin-medium voice (below). See https://brycebeattie.com/files/tts/
 Copyright: none claimed; trained by Bryce Beattie from LibriVox recordings
 License: public-domain
  The model's author lists its license as "public domain" at

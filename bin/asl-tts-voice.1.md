@@ -22,7 +22,7 @@ asl-tts-voice manages the piper voices used by asl-tts(1),
 asl-tts-soundpack(1) and asl-tts-nodenames(1). Voices are installed in
 /var/lib/piper-tts as a pair of files: VOICE.onnx and VOICE.onnx.json.
 
-**list** shows the male, female and custom choices (see asl-tts(1)) with
+**list** shows the female, male and custom choices (see asl-tts(1)) with
 what each one uses, then the installed voices; the default is marked
 "\*".
 With **--remote** it lists the official piper voice catalog instead,
@@ -59,12 +59,12 @@ says the same text the same way every time. Without it, each run sounds
 slightly different.
 
 **info** shows a voice's language, quality, sample rate, default settings
-and number of speakers (VOICE may also be male, female or custom); **--speakers** lists every
+and number of speakers (VOICE may also be female, male or custom); **--speakers** lists every
 speaker's id and name
 for use with the -s option of the other tools.
 
 **remove** deletes voices installed with **install**. Voices that belong to
-a Debian package, such as en\_US-norman-medium and en\_US-kristin-medium,
+a Debian package, such as en\_US-kristin-medium and en\_US-john-medium,
 cannot be removed or replaced with asl-tts-voice; use apt.
 
 # FILES
