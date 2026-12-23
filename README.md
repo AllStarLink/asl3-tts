@@ -84,8 +84,9 @@ carrier sentence, "The next word is ...", and cut out using that timing.
 The same step replaces the model's random noise with a fixed table, so a
 voice says the same text the same way every time and every node builds
 the same prompts. Only the amd64 build makes the
-voice packages (architecture `all`), so publish it before the arm64 build
-for the same Debian release.
+voice packages (architecture `all`). The Make and Publish Pkgs workflow
+builds everything and publishes it together; if you publish by hand,
+publish amd64 before arm64 for the same Debian release.
 
 Asterisk prompt wording for voice packs is in
 `share/manifests/<lang>/`, in the same `name: text` format as Asterisk's
