@@ -36,7 +36,8 @@ The name is only a label; "male" has no special meaning to Asterisk. When
 a sound is not found in the channel's language, Asterisk removes the part
 after the last "\_" and tries again, so with en\_male it looks in en\_male
 and then en. Prompts not in the pack are therefore played in the stock
-voice.
+voice. The Asterisk documentation linked in **SEE ALSO** explains this
+search.
 
 To use the pack for all telemetry, make it Asterisk's default language and
 restart Asterisk, which drops any connections:
@@ -151,6 +152,9 @@ asl-tts-soundpack list
 # SEE ALSO
 
 asl-tts(1), asl-tts-voice(1), asl-tts-nodenames(1)
+
+Sound Prompt Searching based on Channel Language:
+<https://docs.asterisk.org/Deployment/Internationalization-and-Localization/Sound-Prompt-Searching-based-on-Channel-Language>
 
 # COPYRIGHT
 
