@@ -20,7 +20,7 @@ RUN DEBIAN_FRONTEND=noninteractive apt-get update && apt-get -y install \
 
 # Install build dependencies
 RUN DEBIAN_FRONTEND=noninteractive apt-get -y install \
-	debmake pandoc \
+	debmake pandoc python3 python3-pip python3-onnx \
 	--no-install-recommends
 
 # Import entrypoint script

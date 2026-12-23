@@ -3,7 +3,7 @@ Upstream-Name: asl3-tts
 Source: https://github.com/AllStarLink/asl3-tts
 
 Files: *
-Copyright: Copyright (C) 2024, AllStarLink, Inc. and others
+Copyright: Copyright (C) 2024-2026, AllStarLink, Inc. and others
 License: MIT
   Permission is hereby granted, free of charge, to any person obtaining
   a copy of this software and associated documentation files (the
@@ -24,3 +24,47 @@ License: MIT
   OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR
   THE USE OR OTHER DEALINGS IN THE SOFTWARE.
   
+
+Files: piper/piper_tts-*.whl
+Comment: piper-tts text to speech engine from https://github.com/OHF-Voice/piper1-gpl
+ (PyPI wheel), installed in /usr/lib/asl3-tts/python. It embeds espeak-ng
+ and its data (GPL-3+) and g2pW (Apache-2.0).
+Copyright: The Home Assistant Authors; g2pW (c) 2022 Yi-Chang Chen
+License: GPL-3+
+ On Debian systems, the complete text of the GNU General Public License
+ version 3 can be found in /usr/share/common-licenses/GPL-3.
+
+Files: piper/onnxruntime-*.whl
+Comment: onnxruntime inference library from https://github.com/microsoft/onnxruntime
+ (PyPI wheel), installed in /usr/lib/asl3-tts/python. Its third-party
+ notices are installed with it in onnxruntime/ThirdPartyNotices.txt.
+Copyright: Microsoft Corporation
+License: MIT
+
+Files: voices/en_US-norman-medium.*
+Comment: Piper voice model en_US-norman-medium (package
+ asl3-tts-voice-norman), downloaded at build time from
+ https://huggingface.co/rhasspy/piper-voices (pinned revision in
+ voices/Makefile). Trained from scratch by Bryce Beattie on about 15.5
+ hours of public domain LibriVox (https://librivox.org) recordings; it is
+ not fine-tuned from another voice. See https://brycebeattie.com/files/tts/
+Copyright: none claimed; trained by Bryce Beattie from LibriVox recordings
+License: public-domain
+ The model's author lists its license as "public domain" at
+ https://brycebeattie.com/files/tts/, and adds: "Feel free to use these for
+ any legal and ethical purpose." The piper-voices model card lists the
+ training data (LibriVox recordings) as public domain.
+
+Files: voices/en_US-kristin-medium.*
+Comment: Piper voice model en_US-kristin-medium (package
+ asl3-tts-voice-kristin), downloaded at build time from
+ https://huggingface.co/rhasspy/piper-voices (pinned revision in
+ voices/Makefile). Trained from scratch by Bryce Beattie on about 11.5
+ hours of public domain LibriVox (https://librivox.org) recordings; it is
+ not fine-tuned from another voice. See https://brycebeattie.com/files/tts/
+Copyright: none claimed; trained by Bryce Beattie from LibriVox recordings
+License: public-domain
+ The model's author lists its license as "public domain" at
+ https://brycebeattie.com/files/tts/, and adds: "Feel free to use these for
+ any legal and ethical purpose." The piper-voices model card lists the
+ training data (LibriVox recordings) as public domain.

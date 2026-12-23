@@ -1,8 +1,24 @@
 #!/usr/bin/make -f
 
+# The bundled onnxruntime works only with the Python version it was made for,
+# which is the one on the Debian release the package is built on
+PYNEXT = $(shell python3 -c 'import sys; print("%d.%d" % (sys.version_info[0], sys.version_info[1] + 1))')
+PYTHIS = $(shell python3 -c 'import sys; print("%d.%d" % sys.version_info[:2])')
+
 %:
 	dh $@
 
-execute_after_dh_auto_install:
-	$(RM) -f debian/tmp/var/lib/piper-tts/*.onnx.*
-	
+override_dh_gencontrol:
+	dh_gencontrol -- -V'asl:Python=python3 (>= $(PYTHIS)), python3 (<< $(PYNEXT))'
+
+# asl3-tts gets everything but the voices, which go in their own
+# architecture-independent packages
+override_dh_auto_install-arch:
+	$(MAKE) install DESTDIR=$(CURDIR)/debian/asl3-tts \
+		BUILDABLES="bin lib share conf piper"
+
+override_dh_auto_install-indep:
+	$(MAKE) -C voices install DESTDIR=$(CURDIR)/debian/asl3-tts-voice-norman \
+		VOICES=en_US-norman-medium
+	$(MAKE) -C voices install DESTDIR=$(CURDIR)/debian/asl3-tts-voice-kristin \
+		VOICES=en_US-kristin-medium

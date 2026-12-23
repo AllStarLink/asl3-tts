@@ -1,0 +1,5 @@
+piper/*.whl
+piper/*.whl.tmp
+voices/*.onnx
+voices/*.onnx.json
+voices/*.tmp

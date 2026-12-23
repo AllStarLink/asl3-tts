@@ -1,99 +1,112 @@
-#!/usr/bin/bash
+#!/usr/bin/python3 -s
 #
-# Copyright 2024 AllStarLink Inc., Jason McCormick N8EI
+# Copyright 2024-2026 AllStarLink Inc., Jason McCormick N8EI
 #
 # Distributed under the MIT License
 # https://opensource.org/license/mit
 #
+"""Speak text on an AllStarLink node, or save it as an Asterisk sound file."""
 
-set -e
+import argparse
+import getpass
+import os
+import subprocess
+import sys
+import tempfile
+import time
 
-ONNX_FILES="/var/lib/piper-tts"
-PIPER="/usr/bin/piper"
-SOXI="/usr/bin/soxi"
-CLEAN="NO"
-PLAYTYPE="localplay"
+sys.path[:0] = os.environ.get("ASL3TTS_PYTHONPATH", "/usr/lib/asl3-tts/python").split(":")
 
-if [ ${USER} != "root" ] && [ ${USER} != "asterisk" ]; then
-	echo "Script must be run as root or asterisk"
-	exit 1
-fi
+from asl3tts.config import Config  # noqa: E402
+from asl3tts.engine import FORMATS, TTSError, resolve_voice, synth_from_config  # noqa: E402
 
-function usage(){
-	echo "Usage: $0 -n {NODE} -t \"TEXT \" [ -f FILE ] [ -v VOICE ] [ -cp ]" 1>&2
-	exit 1
-}
+ASTERISK = os.environ.get("ASL3TTS_ASTERISK", "/usr/sbin/asterisk")
 
-while getopts "f:n:t:v:cp" opt; do
-	case ${opt} in
-		f)  FILE="${OPTARG}" ;;
-		n)	NODE="${OPTARG}" ;;
-		t)	TEXT="${OPTARG}" ;;
-		v)  VOICE="${OPTARG}" ;;
-		c)  CLEAN="YES";;
-		p)  PLAYTYPE="playback";;
-		*)	usage ;;
-	esac
-done
-shift $((OPTIND-1))
 
-if [ -z "${NODE}" ] || [ ${NODE} -lt 1 ]; then
-	echo "-n {NODE} must be a number greater than 0" 1>&2
-	exit
-fi
+def parse_args():
+    p = argparse.ArgumentParser(
+        prog="asl-tts",
+        description="Speak text on an AllStarLink node, or save it as a sound file.")
+    p.add_argument("-n", dest="node", help="node number to speak on")
+    p.add_argument("-t", dest="text", help="text to speak")
+    p.add_argument("-i", dest="input", help="read the text from FILE ('-' for stdin)")
+    p.add_argument("-f", dest="file",
+                   help="save to FILE instead of speaking; the format's extension is added")
+    p.add_argument("-F", dest="format", default="ul", choices=sorted(FORMATS),
+                   help="format for -f (default: ul)")
+    p.add_argument("-v", dest="voice",
+                   help="male, female, custom, or an installed voice name "
+                        "(default from the config file, or male)")
+    p.add_argument("-s", dest="speaker", help="speaker id or name for multi-speaker voices")
+    p.add_argument("-l", dest="length_scale", type=float,
+                   help="speaking speed: below 1.0 is faster, above is slower")
+    p.add_argument("-c", dest="clean", action="store_true",
+                   help="delete the sound file after it has played")
+    p.add_argument("-p", dest="playback", action="store_true",
+                   help="use 'rpt playback' (all linked nodes) instead of 'rpt localplay'")
+    return p.parse_args()
 
-if [ -z "${FILE}" ]; then
-	MODE="SPEAK"
-	test ! -d /tmp/asl-tts-${USER} && mkdir /tmp/asl-tts-${USER}
-	FILE=$(mktemp /tmp/asl-tts-${USER}/XXXXXXXX)
-else
-	MODE="SAVE"
-fi
 
-if [ -z "${VOICE}" ]; then
-	VOICE=en_US-amy-low.onnx
-fi
+def fail(msg):
+    print(f"asl-tts: {msg}", file=sys.stderr)
+    sys.exit(1)
 
-if [ ! -f "${ONNX_FILES}/${VOICE}" ]; then
-	echo "Voice not found: ${ONNX_FILES}/${VOICE}"
-	exit 1
-fi
 
-if [ ! -f "${ONNX_FILES}/${VOICE}.json" ]; then
-	echo "Voice not found: ${ONNX_FILES}/${VOICE}"
-	exit 1
-fi
+def main():
+    args = parse_args()
+    cfg = Config()
 
-if [ -z "${TEXT}" ]; then
-	echo "Missing or zero-length text in -t"
-	exit 1
-fi
+    if args.input:
+        with (sys.stdin if args.input == "-" else open(args.input, encoding="utf-8")) as f:
+            text = f.read()
+    else:
+        text = args.text
+    text = " ".join((text or "").split())
+    if not text:
+        fail("missing or zero-length text; use -t TEXT or -i FILE")
 
-LOGFILE=$(mktemp)
-EXITVAL=0
-echo ${TEXT} | ${PIPER} --model ${ONNX_FILES}/${VOICE} --output_file ${FILE} > ${LOGFILE} 2>&1
-[ "$?" != "0" ] && EXITVAL=1
-sox -V ${FILE} -r 8000 -c 1 -t ul ${FILE}.ul 2> ${LOGFILE}
-[ "$?" != "0" ] && EXITVAL=1
+    speak = args.file is None
+    if speak:
+        if not args.node or not args.node.isdigit() or int(args.node) < 1:
+            fail("-n NODE must be a number greater than 0")
+        tmp_dir = os.path.join(cfg.get("speak", "tmp_dir"), f"asl-tts-{getpass.getuser()}")
+        os.makedirs(tmp_dir, mode=0o755, exist_ok=True)
+        fd, base = tempfile.mkstemp(dir=tmp_dir)
+        os.close(fd)
+        os.unlink(base)
+        fmt = "ul"
+    else:
+        base = args.file
+        fmt = args.format
 
-if [ ${MODE} == "SPEAK" ]; then
-	asterisk -rx "rpt ${PLAYTYPE} ${NODE} ${FILE}"
+    try:
+        rv = resolve_voice(cfg, args.voice, args.speaker, args.length_scale)
+        synth = synth_from_config(cfg, rv)
+        path = synth.write(text, base, formats=[fmt])[0]
+    except (TTSError, OSError) as e:
+        fail(str(e))
 
-	if [ ${CLEAN} == "YES" ]; then    	# Delay to allow the sound to be played and then cleanup.
-		RUNTIME=`${SOXI} -D ${FILE}.ul 2>${LOGFILE}`	# Get the length of the sound (in seconds)
-		sleep ${RUNTIME}
-		rm ${FILE}.ul
-	fi
-fi
+    if not speak:
+        return
 
-rm ${FILE}
+    playtype = "playback" if args.playback else cfg.get("speak", "playtype")
+    cmd = [ASTERISK, "-rx", f"rpt {playtype} {args.node} {base}"]
+    try:
+        res = subprocess.run(cmd, capture_output=True, text=True)
+    except OSError as e:
+        fail(f"cannot run {ASTERISK}: {e}")
+    out = (res.stdout + res.stderr).strip()
+    if res.returncode != 0 or "Unable to connect" in out or "No such command" in out:
+        os.unlink(path)
+        fail(f"asterisk failed: {out or res.returncode}")
+    if out:
+        print(out)
 
-if [ "${EXITVAL}" == "1" ]; then
-	cat ${LOGFILE}
-	echo "\n\nERROR: SEE ABOVE OUTPUT"
-	rm -f ${LOGFILE}
-fi
+    if args.clean:
+        # 8000 bytes per second of uLaw; leave a margin for queued telemetry
+        time.sleep(os.path.getsize(path) / 8000 + 2)
+        os.unlink(path)
 
-rm -f ${LOGFILE}
-exit 0
 
+if __name__ == "__main__":
+    main()
