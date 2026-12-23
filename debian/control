@@ -13,27 +13,16 @@ Rules-Requires-Root: binary-targets
 Package: asl3-tts
 Architecture: @@ARCH@@
 Recommends: asl3
-Suggests: asl3-tts-voice-kristin, python3-onnx
+Suggests: asl3-tts-voice-john, python3-onnx
 Depends: ${misc:Depends}, ${shlibs:Depends}, asl3-asterisk, sox,
  ${asl:Python}, python3-numpy, python3-pathvalidate,
- asl3-tts-voice-norman | asl3-tts-voice
+ asl3-tts-voice-kristin | asl3-tts-voice
+Breaks: asl3-tts-voice-norman (<< 3.0-5~)
 Description: ASL3 text to speech speaker
  Speaks text on AllStarLink nodes with the piper neural text to speech
  engine, which runs locally without cloud services. Also builds complete
  Asterisk voice packs and app_rpt nodename (callsign) files from any
  piper voice.
-
-Package: asl3-tts-voice-norman
-Architecture: all
-Depends: ${misc:Depends}
-Provides: asl3-tts-voice
-Breaks: asl3-tts (<< 3.0-2~)
-Replaces: asl3-tts (<< 3.0-2~)
-Enhances: asl3-tts
-Description: ASL3 text to speech male voice (Norman)
- The public domain piper voice en_US-norman-medium, a US English male
- voice, used by asl3-tts as its "male" voice (asl-tts -v male), which is
- the default.
 
 Package: asl3-tts-voice-kristin
 Architecture: all
@@ -42,4 +31,24 @@ Provides: asl3-tts-voice
 Enhances: asl3-tts
 Description: ASL3 text to speech female voice (Kristin)
  The public domain piper voice en_US-kristin-medium, a US English female
- voice, used by asl3-tts as its "female" voice (asl-tts -v female).
+ voice, used by asl3-tts as its "female" voice (asl-tts -v female), which
+ is the default.
+
+Package: asl3-tts-voice-john
+Architecture: all
+Depends: ${misc:Depends}
+Provides: asl3-tts-voice
+Enhances: asl3-tts
+Description: ASL3 text to speech male voice (John)
+ The public domain piper voice en_US-john-medium, a US English male
+ voice, used by asl3-tts as its "male" voice (asl-tts -v male).
+
+Package: asl3-tts-voice-norman
+Architecture: all
+Section: oldlibs
+Depends: ${misc:Depends}, asl3-tts-voice-kristin
+Breaks: asl3-tts (<< 3.0-5~)
+Description: transitional package for asl3-tts-voice-kristin
+ The default voice of asl3-tts is now Kristin instead of Norman. This
+ empty package installs the new voice on upgrade and can be safely
+ removed. For a male voice, install asl3-tts-voice-john.

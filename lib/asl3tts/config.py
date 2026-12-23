@@ -21,7 +21,7 @@ DEFAULTS = {
     "voice": {
         "voice_dir": "/var/lib/piper-tts",
         "default": "",
-        "custom_voice": "en_US-norman-medium",
+        "custom_voice": "en_US-kristin-medium",
         "speaker": "",
         "length_scale": "",
         "noise_scale": "",

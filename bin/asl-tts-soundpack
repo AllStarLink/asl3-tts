@@ -35,7 +35,7 @@ def voice_language(info):
 
 
 def default_lang_name(rv, info):
-    """en_male for a preset; otherwise from the voice name, plus any speaker."""
+    """en_female for a preset; otherwise from the voice name, plus any speaker."""
     if rv["preset"]:
         name = rv["preset"]
     else:
@@ -243,11 +243,11 @@ def main():
     sub = p.add_subparsers(dest="cmd", required=True)
 
     s = sub.add_parser("build", help="build or update a voice pack")
-    s.add_argument("-v", "--voice", help="male, female, custom, or an installed voice name "
-                                         "(default from config, or male)")
+    s.add_argument("-v", "--voice", help="female, male, custom, or an installed voice name "
+                                         "(default from config, or female)")
     s.add_argument("-L", "--lang",
                    help="Asterisk language name for the pack (default: <lang>_<preset> "
-                        "or <lang>_<voicename>, e.g. en_male)")
+                        "or <lang>_<voicename>, e.g. en_female)")
     s.add_argument("-S", "--set", help="sound set to build: asl, rpt, full or none "
                                        "(default from config: full)")
     s.add_argument("-m", "--manifest", action="append", default=[],
@@ -270,7 +270,7 @@ def main():
     s.set_defaults(func=cmd_list)
 
     s = sub.add_parser("default", help="show or set Asterisk's default language")
-    s.add_argument("lang", nargs="?", help="language to set, e.g. en_male, or en for the "
+    s.add_argument("lang", nargs="?", help="language to set, e.g. en_female, or en for the "
                                            "stock sounds; leave out to show the current one")
     s.add_argument("-d", "--sounds-dir")
     s.set_defaults(func=cmd_default)

@@ -28,13 +28,13 @@ Asterisk sound language. Set that language as Asterisk's default
 and the node's telemetry speaks in the new voice.
 
 The pack is written to /usr/share/asterisk/sounds/LANG. LANG defaults to
-the voice's language and choice, e.g. en\_male or en\_female; for any
-other voice it is the language and voice name, e.g. en\_norman for
-en\_US-norman-medium, with the speaker added if one is given.
+the voice's language and choice, e.g. en\_female or en\_male; for any
+other voice it is the language and voice name, e.g. en\_john for
+en\_US-john-medium, with the speaker added if one is given.
 
-The name is only a label; "male" has no special meaning to Asterisk. When
+The name is only a label; "female" has no special meaning to Asterisk. When
 a sound is not found in the channel's language, Asterisk removes the part
-after the last "\_" and tries again, so with en\_male it looks in en\_male
+after the last "\_" and tries again, so with en\_female it looks in en\_female
 and then en. Prompts not in the pack are therefore played in the stock
 voice. The Asterisk documentation linked in **SEE ALSO** explains this
 search.
@@ -43,7 +43,7 @@ To use the pack for all telemetry, make it Asterisk's default language and
 restart Asterisk, which drops any connections:
 
 ```
-asl-tts-soundpack default en_male
+asl-tts-soundpack default en_female
 systemctl restart asterisk
 ```
 
@@ -54,7 +54,7 @@ LANG, it shows the language set in the file and the one the running
 Asterisk uses. "asl-tts-soundpack default en" goes back to the stock
 sounds.
 
-To use it only for some callers, set language=en\_male on their channel
+To use it only for some callers, set language=en\_female on their channel
 (for example in iax.conf) instead.
 
 Running build again only makes prompts that are missing or whose wording
@@ -107,8 +107,8 @@ packaged manifests, give **-S none -m FILE** with your translations.
 
 # OPTIONS
 
-* **-v VOICE**: male, female, custom, or an installed voice name (default
-  from the config file, or male if it is installed, otherwise female)
+* **-v VOICE**: female, male, custom, or an installed voice name (default
+  from the config file, or female if it is installed, otherwise male)
 * **-L LANG**: Asterisk language name for the pack
 * **-S SET**: sound set: full, asl, rpt or none (default from the config
   file: full)

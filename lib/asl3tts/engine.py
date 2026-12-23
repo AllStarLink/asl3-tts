@@ -44,21 +44,22 @@ TRIM_EFFECTS = [
 CARRIERS = {"en": "The next word is"}
 CARRIER_MAX_WORDS = 4
 # Bump when the way audio is made changes, so voice packs are rebuilt
-SYNTH_VERSION = 3
+SYNTH_VERSION = 4
 
 
 class TTSError(Exception):
     pass
 
 
-# Built-in voice choices and the Debian package that provides each voice.
-# Both were trained from scratch on public domain LibriVox recordings and
-# are themselves public domain. "custom" is set in the config file.
+# Built-in voice choices and the Debian package that provides each voice,
+# the default first. Both were trained on public domain LibriVox recordings
+# (kristin from scratch, john starting from kristin) and are themselves
+# public domain. "custom" is set in the config file.
 PRESETS = {
-    "male": {"voice": "en_US-norman-medium", "speaker": None, "length_scale": None,
-             "package": "asl3-tts-voice-norman"},
     "female": {"voice": "en_US-kristin-medium", "speaker": None, "length_scale": None,
                "package": "asl3-tts-voice-kristin"},
+    "male": {"voice": "en_US-john-medium", "speaker": None, "length_scale": None,
+             "package": "asl3-tts-voice-john"},
 }
 
 
@@ -158,19 +159,37 @@ class Synth:
 
     def pcm(self, text):
         """Synthesize text to 16-bit mono PCM at the voice's sample rate."""
-        if self.carrier and _is_short(text):
-            audio = self._carrier_pcm(text)
-            if audio:
-                return audio
         gap = b"\x00\x00" * int(self.sample_rate * self.sentence_silence)
         out = bytearray()
-        for chunk in self.voice.synthesize(text, self.syn_config):
-            if out:
-                out += gap
-            out += chunk.audio_int16_bytes
+        for sentence in self._sentences(text):
+            for audio in self._sentence_pcm(sentence):
+                if out:
+                    out += gap
+                out += audio
         if not out:
             raise TTSError(f"no audio produced for text: {text!r}")
         return bytes(out)
+
+    def _sentences(self, text):
+        """Split text into sentences, so that each short one gets the carrier.
+
+        Piper says each sentence separately, so a short sentence is garbled
+        even in a longer message. If piper would not split the text into the
+        same number of sentences, it is left whole.
+        """
+        parts = re.split(r"(?<=[.!?])\s+", text.strip())
+        if (self.carrier and len(parts) > 1 and any(_is_short(p) for p in parts)
+                and len(self.voice.phonemize(text)) == len(parts)):
+            return parts
+        return [text]
+
+    def _sentence_pcm(self, text):
+        """Return a list of PCM pieces for text, using the carrier if it is short."""
+        if self.carrier and _is_short(text):
+            audio = self._carrier_pcm(text)
+            if audio:
+                return [audio]
+        return [c.audio_int16_bytes for c in self.voice.synthesize(text, self.syn_config)]
 
     def _carrier_pcm(self, text):
         """Say text at the end of the carrier sentence and return only text.
@@ -256,7 +275,7 @@ def default_voice(cfg):
 def resolve_voice(cfg, voice=None, speaker=None, length_scale=None):
     """Work out which model, speaker and speed to use.
 
-    voice is a preset (male, female, custom), a voice name or a model
+    voice is a preset (female, male, custom), a voice name or a model
     path; None means default_voice(). Presets carry their own speaker
     and speed; a plain voice name uses the voice's own. An explicit speaker
     or length_scale overrides either. Returns a dict with preset, voice,
@@ -291,7 +310,7 @@ def resolve_voice(cfg, voice=None, speaker=None, length_scale=None):
 
 
 def describe_voice(rv):
-    """One line naming a resolved voice, e.g. 'male (en_US-norman-medium)'."""
+    """One line naming a resolved voice, e.g. 'female (en_US-kristin-medium)'."""
     extra = [f"speaker {rv['speaker']}"] if rv["speaker"] not in (None, "") else []
     if rv["length_scale"] is not None:
         extra.append(f"speed {rv['length_scale']}")

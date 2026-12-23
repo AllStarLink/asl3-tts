@@ -42,24 +42,24 @@ sudo -u asterisk asl-tts -n 1999 -t "Good morning"
 
 # VOICES
 
-Installing asl3-tts also installs one voice, en\_US-norman-medium, a US
-English male voice. asl-tts offers three choices:
+Installing asl3-tts also installs one voice, en\_US-kristin-medium, a US
+English female voice. asl-tts offers three choices:
 
-* **male**: en\_US-norman-medium, from the asl3-tts-voice-norman package
+* **female**: en\_US-kristin-medium, from the asl3-tts-voice-kristin package
   (the default)
-* **female**: en\_US-kristin-medium, a US English female voice, from the
-  asl3-tts-voice-kristin package ("apt install asl3-tts-voice-kristin")
+* **male**: en\_US-john-medium, a US English male voice, from the
+  asl3-tts-voice-john package ("apt install asl3-tts-voice-john")
 * **custom**: the voice, speaker and speed set in the config file
 
 ```
-asl-tts -n 1999 -t "Good evening"            # male
-apt install asl3-tts-voice-kristin
-asl-tts -n 1999 -v female -t "Good evening"
+asl-tts -n 1999 -t "Good evening"            # female
+apt install asl3-tts-voice-john
+asl-tts -n 1999 -v male -t "Good evening"
 ```
 
 At least one of the two voice packages must stay installed. To use only
-the female voice, install asl3-tts-voice-kristin and then remove
-asl3-tts-voice-norman; female is then the default.
+the male voice, install asl3-tts-voice-john and then remove
+asl3-tts-voice-kristin; male is then the default.
 
 The default choice and the custom voice's settings are in
 /etc/asl3-tts/asl3-tts.conf; "asl-tts-voice list" shows them.
@@ -86,13 +86,13 @@ twice as long to speak. "x\_low" voices are the fastest on slow systems.
 * **-n NODE**: The node to play on (required unless -f is given)
 * **-t "TEXT"**: The text to speak
 * **-i FILE**: Read the text from FILE, or from standard input if FILE is "-"
-* **-v VOICE**: male, female, custom, or an installed voice name such as
-  en\_US-norman-medium (default from the config file, or male if it is installed,
-  otherwise female). The older
-  form en\_US-norman-medium.onnx also works.
+* **-v VOICE**: female, male, custom, or an installed voice name such as
+  en\_US-kristin-medium (default from the config file, or female if it is
+  installed, otherwise male). The older
+  form en\_US-kristin-medium.onnx also works.
 * **-s SPEAKER**: Speaker id or name, for voices with more than one speaker
   (see "asl-tts-voice info VOICE --speakers"); overrides the speaker of
-  male, female or custom
+  female, male or custom
 * **-l SPEED**: Length scale: below 1.0 speaks faster, above 1.0 slower
 * **-f FILE**: Write the speech to FILE instead of playing it
 * **-F FORMAT**: Format for -f: ul (default), ulaw, gsm, wav, sln16, alaw
