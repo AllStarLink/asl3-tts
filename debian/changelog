@@ -1,5 +1,4 @@
-<<<<<<< HEAD
-asl3-tts (3.0-2) stable; urgency=medium
+asl3-tts (3.0-4) stable; urgency=medium
 
   * Move the male voice to its own package, asl3-tts-voice-norman.
     asl3-tts installs it by default, but any package that provides
@@ -12,11 +11,6 @@ asl3-tts (3.0-2) stable; urgency=medium
     language, and refuse to remove the pack that is set as the default
   * asl-tts-voice no longer removes or replaces voices that belong to a
     Debian package
-
- -- Jason McCormick <jason@mfamily.org>  Wed, 23 Dec 2026 10:00:00 -0500
-
-asl3-tts (3.0-1) stable; urgency=medium
-
   * Replace the bundled piper 1.2 binaries, onnxruntime and espeak-ng data
     with piper-tts 1.9.0 (OHF-Voice/piper1-gpl) and onnxruntime 1.32.0 from
     PyPI. Debian's python3-onnxruntime crashes on the Raspberry Pi 4
@@ -51,13 +45,6 @@ asl3-tts (3.0-1) stable; urgency=medium
     release workflow does not publish asl3-tts-voice-kristin twice
 
  -- Jason McCormick <jason@mfamily.org>  Sat, 05 Dec 2026 15:30:00 -0500
-=======
-asl3-tts (3.0-4-1) stable; urgency=medium
-
-  * Complete rewrite for asl3-tts (#15)
-
- -- Helium <jason@mfamily.org>  Wed, 23 Dec 2026 10:11:56 -0500
->>>>>>> e55b1f3 (3.0-4)
 
 asl3-tts (2.0-1) stable; urgency=medium
 

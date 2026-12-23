@@ -3,13 +3,8 @@
 #
 SRCNAME = asl3-tts
 PKGNAME = $(SRCNAME)
-<<<<<<< HEAD
-RELVER = 3.0
-DEBVER = 2
-=======
 RELVER = 3.0-4
 DEBVER = 1
->>>>>>> e55b1f3 (3.0-4)
 RELPLAT ?= deb$(shell lsb_release -rs 2> /dev/null)
 ARCH ?= $(shell uname -m)
 
