@@ -20,7 +20,7 @@ SHARE_DIR = os.environ.get("ASL3TTS_SHARE", "/usr/share/asl3-tts")
 DEFAULTS = {
     "voice": {
         "voice_dir": "/var/lib/piper-tts",
-        "default": "male",
+        "default": "",
         "custom_voice": "en_US-norman-medium",
         "speaker": "",
         "length_scale": "",

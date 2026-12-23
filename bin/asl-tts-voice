@@ -15,8 +15,8 @@ sys.path[:0] = os.environ.get("ASL3TTS_PYTHONPATH", "/usr/lib/asl3-tts/python").
 
 from asl3tts import catalog  # noqa: E402
 from asl3tts.config import Config  # noqa: E402
-from asl3tts.engine import PRESETS, Synth, TTSError, describe_voice, resolve_model, \
-    resolve_voice, voice_info  # noqa: E402
+from asl3tts.engine import PRESETS, Synth, TTSError, default_voice, describe_voice, \
+    resolve_model, resolve_voice, voice_info  # noqa: E402
 
 
 def human(n):
@@ -39,8 +39,8 @@ def progress(done, total):
 def cmd_list(cfg, args):
     voice_dir = cfg.get("voice", "voice_dir")
     if not args.remote:
-        default = cfg.get("voice", "default")
-        print("Voice choices (* = default, set in the config file):")
+        default = default_voice(cfg)
+        print("Voice choices (* = default, can be set in the config file):")
         for choice in [*PRESETS, "custom"]:
             mark = "*" if choice == default else " "
             try:
@@ -139,7 +139,7 @@ def cmd_remove(cfg, args):
         if catalog.is_packaged(model):
             name = os.path.basename(model)[:-5]
             pkg = package_of(name)
-            how = f"; remove it with: apt remove {pkg}" if pkg and pkg != "asl3-tts" else ""
+            how = f"; remove it with: apt remove {pkg}" if pkg else ""
             raise TTSError(f"{name} belongs to {owner(name)}{how}")
     for model in models:
         for p in (model, model + ".json"):

@@ -1,5 +1,12 @@
 asl3-tts (3.0-2) stable; urgency=medium
 
+  * Move the male voice to its own package, asl3-tts-voice-norman.
+    asl3-tts installs it by default, but any package that provides
+    asl3-tts-voice, such as asl3-tts-voice-kristin, will do instead.
+    Upgrading from 3.0-1 with asl3-tts-voice-kristin installed does not
+    install asl3-tts-voice-norman; install it to keep the male voice
+  * When no default voice is set, use male if it is installed, otherwise
+    female
   * Add "asl-tts-soundpack default" to show or set Asterisk's default
     language, and refuse to remove the pack that is set as the default
   * asl-tts-voice no longer removes or replaces voices that belong to a

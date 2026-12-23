@@ -1,7 +1,7 @@
 #
 # Packaged piper voices. en_US-norman-medium (the "male" voice) is in the
-# asl3-tts package; en_US-kristin-medium (the "female" voice) is in the
-# asl3-tts-voice-kristin package.
+# asl3-tts-voice-norman package; en_US-kristin-medium (the "female" voice)
+# is in the asl3-tts-voice-kristin package.
 #
 # Rather than keep 64 MB models in git, 'make fetch' downloads them from a
 # fixed revision of the official piper-voices repository and checks them.

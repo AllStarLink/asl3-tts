@@ -17,8 +17,9 @@ BARCH = arm64
 endif
 
 # The release workflow builds each architecture separately. Only the amd64
-# build makes the architecture-independent packages (the Kristin voice), so
-# the same _all.deb is not published twice. Override with BUILDTYPE=-b.
+# build makes the architecture-independent packages (the voices), so
+# the same _all.deb files are not published twice. asl3-tts needs one of
+# them, so publish amd64 before arm64 for each Debian release. Override with BUILDTYPE=-b.
 ifeq ($(BARCH), amd64)
 BUILDTYPE ?= -b
 else
@@ -39,7 +40,7 @@ install:
 	@echo "BARCH: $(BARCH)"
 	$(foreach dir, $(BUILDABLES), $(MAKE) -C $(dir) install || exit 1;)
 
-# Download the piper-tts wheel and the packaged voice (needs network); done before the source
+# Download the piper-tts wheel and the packaged voices (needs network); done before the source
 # tarball is made so the package build itself does not need network
 fetch:
 	$(MAKE) -C piper fetch

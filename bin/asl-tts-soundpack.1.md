@@ -107,7 +107,7 @@ packaged manifests, give **-S none -m FILE** with your translations.
 # OPTIONS
 
 * **-v VOICE**: male, female, custom, or an installed voice name (default
-  from the config file: male)
+  from the config file, or male if it is installed, otherwise female)
 * **-L LANG**: Asterisk language name for the pack
 * **-S SET**: sound set: full, asl, rpt or none (default from the config
   file: full)

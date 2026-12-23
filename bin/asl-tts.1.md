@@ -42,10 +42,11 @@ sudo -u asterisk asl-tts -n 1999 -t "Good morning"
 
 # VOICES
 
-The asl3-tts package includes one voice, en\_US-norman-medium, a US
+Installing asl3-tts also installs one voice, en\_US-norman-medium, a US
 English male voice. asl-tts offers three choices:
 
-* **male**: en\_US-norman-medium (the default)
+* **male**: en\_US-norman-medium, from the asl3-tts-voice-norman package
+  (the default)
 * **female**: en\_US-kristin-medium, a US English female voice, from the
   asl3-tts-voice-kristin package ("apt install asl3-tts-voice-kristin")
 * **custom**: the voice, speaker and speed set in the config file
@@ -55,6 +56,10 @@ asl-tts -n 1999 -t "Good evening"            # male
 apt install asl3-tts-voice-kristin
 asl-tts -n 1999 -v female -t "Good evening"
 ```
+
+At least one of the two voice packages must stay installed. To use only
+the female voice, install asl3-tts-voice-kristin and then remove
+asl3-tts-voice-norman; female is then the default.
 
 The default choice and the custom voice's settings are in
 /etc/asl3-tts/asl3-tts.conf; "asl-tts-voice list" shows them.
@@ -82,7 +87,8 @@ twice as long to speak. "x\_low" voices are the fastest on slow systems.
 * **-t "TEXT"**: The text to speak
 * **-i FILE**: Read the text from FILE, or from standard input if FILE is "-"
 * **-v VOICE**: male, female, custom, or an installed voice name such as
-  en\_US-norman-medium (default from the config file: male). The older
+  en\_US-norman-medium (default from the config file, or male if it is installed,
+  otherwise female). The older
   form en\_US-norman-medium.onnx also works.
 * **-s SPEAKER**: Speaker id or name, for voices with more than one speaker
   (see "asl-tts-voice info VOICE --speakers"); overrides the speaker of

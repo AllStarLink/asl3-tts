@@ -56,7 +56,7 @@ class TTSError(Exception):
 # are themselves public domain. "custom" is set in the config file.
 PRESETS = {
     "male": {"voice": "en_US-norman-medium", "speaker": None, "length_scale": None,
-             "package": "asl3-tts"},
+             "package": "asl3-tts-voice-norman"},
     "female": {"voice": "en_US-kristin-medium", "speaker": None, "length_scale": None,
                "package": "asl3-tts-voice-kristin"},
 }
@@ -239,16 +239,30 @@ def _is_short(text):
     return 0 < len(words) <= CARRIER_MAX_WORDS and not re.search(r"[.!?]\s+\S", text)
 
 
+def default_voice(cfg):
+    """The default voice: the config's, or else the first installed preset."""
+    name = cfg.get("voice", "default")
+    if name:
+        return name
+    for preset, p in PRESETS.items():
+        try:
+            resolve_model(p["voice"], cfg.get("voice", "voice_dir"))
+            return preset
+        except TTSError:
+            continue
+    return next(iter(PRESETS))
+
+
 def resolve_voice(cfg, voice=None, speaker=None, length_scale=None):
     """Work out which model, speaker and speed to use.
 
     voice is a preset (male, female, custom), a voice name or a model
-    path; None means the config's default. Presets carry their own speaker
+    path; None means default_voice(). Presets carry their own speaker
     and speed; a plain voice name uses the voice's own. An explicit speaker
     or length_scale overrides either. Returns a dict with preset, voice,
     model, speaker and length_scale.
     """
-    name = voice or cfg.get("voice", "default") or "male"
+    name = voice or default_voice(cfg)
     if name in PRESETS:
         preset = dict(PRESETS[name])
     elif name == "custom":

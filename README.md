@@ -21,13 +21,13 @@ Each has a man page. Settings are in `/etc/asl3-tts/asl3-tts.conf`.
 
 ## Voices
 
-The `asl3-tts` package includes one voice, `en_US-norman-medium`, a US
+Installing `asl3-tts` also installs one voice, `en_US-norman-medium`, a US
 English male voice. The tools offer three choices with `-v`, set by `default =` in the
 config file:
 
 | Choice | What it uses |
 | --- | --- |
-| `male` (default) | `en_US-norman-medium`, included in the package |
+| `male` (default) | `en_US-norman-medium`, in the `asl3-tts-voice-norman` package (installed by default) |
 | `female` | `en_US-kristin-medium`, in the `asl3-tts-voice-kristin` package (`apt install asl3-tts-voice-kristin`) |
 | `custom` | the `custom_voice`, `speaker` and `length_scale` set in the config file |
 
@@ -35,6 +35,13 @@ Both were trained from scratch on public domain LibriVox recordings and
 are public domain themselves.
 
 Any installed voice can also be used by name.
+
+`asl3-tts` needs one voice package, but not a particular one: each voice
+package provides the virtual package `asl3-tts-voice`. To use only the
+female voice, install `asl3-tts-voice-kristin` and then remove
+`asl3-tts-voice-norman`; the tools then use the female voice by default.
+Installing `asl3-tts` and `asl3-tts-voice-kristin` in one command also gives
+only the female voice; add `asl3-tts-voice-norman` to get both.
 
 ## Quick start
 
@@ -76,8 +83,9 @@ its own, so short text (up to four words) is said at the end of a
 carrier sentence, "The next word is ...", and cut out using that timing.
 The same step replaces the model's random noise with a fixed table, so a
 voice says the same text the same way every time and every node builds
-the same prompts. The amd64 build also makes the
-`asl3-tts-voice-kristin` package (architecture `all`).
+the same prompts. Only the amd64 build makes the
+voice packages (architecture `all`), so publish it before the arm64 build
+for the same Debian release.
 
 Asterisk prompt wording for voice packs is in
 `share/manifests/<lang>/`, in the same `name: text` format as Asterisk's

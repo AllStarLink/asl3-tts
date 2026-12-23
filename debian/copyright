@@ -42,8 +42,9 @@ Copyright: Microsoft Corporation
 License: MIT
 
 Files: voices/en_US-norman-medium.*
-Comment: Piper voice model en_US-norman-medium, downloaded at build time
- from https://huggingface.co/rhasspy/piper-voices (pinned revision in
+Comment: Piper voice model en_US-norman-medium (package
+ asl3-tts-voice-norman), downloaded at build time from
+ https://huggingface.co/rhasspy/piper-voices (pinned revision in
  voices/Makefile). Trained from scratch by Bryce Beattie on about 15.5
  hours of public domain LibriVox (https://librivox.org) recordings; it is
  not fine-tuned from another voice. See https://brycebeattie.com/files/tts/

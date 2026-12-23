@@ -155,7 +155,7 @@ def main():
                      help="spell callsigns as letters (N 8 E I) or phonetics "
                           "(November Eight Echo India)")
     out.add_argument("-v", "--voice", help="male, female, custom, or an installed voice name "
-                                           "(default from config: male)")
+                                           "(default from config, or male)")
     out.add_argument("-s", "--speaker", help="speaker id or name for multi-speaker voices")
     out.add_argument("-l", "--length-scale", type=float, help="speaking speed (1.0 = normal)")
     out.add_argument("-F", "--formats", help="comma list of formats (default ulaw)")

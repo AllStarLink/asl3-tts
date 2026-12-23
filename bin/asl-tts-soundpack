@@ -244,7 +244,7 @@ def main():
 
     s = sub.add_parser("build", help="build or update a voice pack")
     s.add_argument("-v", "--voice", help="male, female, custom, or an installed voice name "
-                                         "(default from config: male)")
+                                         "(default from config, or male)")
     s.add_argument("-L", "--lang",
                    help="Asterisk language name for the pack (default: <lang>_<preset> "
                         "or <lang>_<voicename>, e.g. en_male)")

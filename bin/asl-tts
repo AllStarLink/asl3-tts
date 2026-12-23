@@ -36,7 +36,7 @@ def parse_args():
                    help="format for -f (default: ul)")
     p.add_argument("-v", dest="voice",
                    help="male, female, custom, or an installed voice name "
-                        "(default from the config file: male)")
+                        "(default from the config file, or male)")
     p.add_argument("-s", dest="speaker", help="speaker id or name for multi-speaker voices")
     p.add_argument("-l", dest="length_scale", type=float,
                    help="speaking speed: below 1.0 is faster, above is slower")
